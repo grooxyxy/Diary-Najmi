@@ -258,27 +258,42 @@ export function buildNajmi(outfit = 'rumah') {
   }
   const armL = arm(-1), armR = arm(1);
 
+  // Lutut BISA DITEKUK (29 Nov 2026, Master: "kaki tidak terlipat").
+  // Sebelumnya kaki SATU silinder kaku 0,72 m + lutut (kn) dummy yang
+  // tidak terpasang — putaran lutut di tabel pose tidak berpengaruh,
+  // jadi jongkok tidak pernah terlihat terlipat (kaki lurus miring).
+  // Sekarang kaki DIBAGI DUA: paha (0,36 m, anak hip) + betis + kaki
+  // (anak lutut kn, pivot di y -0,36). kn.rotation.x POSITIF menekuk
+  // betis ke BELAKANG, jadi jongkok yang benar: hip -1,1 (paha maju
+  // 63°) + knee +1,1 (betis kembali tegak) = lutut terlipat, telapak
+  // tetap di tanah. Nilai knee di tabel pose lama (mengintip 0,9 dsb.)
+  // kini BENAR-BENAR bekerja — mengintip jadi jongkok sungguhan.
   function leg(side) {
     const hp = new THREE.Group(); hp.position.set(0.115 * side, 0, 0); hips.add(hp);
-    const l = cyl(0.075, 0.075, 0.72, pantsM, 12); l.position.y = -0.36; hp.add(l); outline(l, 1.16);
-    if (O.tee) { const cuff = cyl(0.088, 0.088, 0.06, dk(O.pants, 0.8), 12); cuff.position.y = -0.68; hp.add(cuff); outline(cuff, 1.1); }
+    // paha (0,36 m): anak hip
+    const th = cyl(0.075, 0.075, 0.36, pantsM, 12); th.position.y = -0.18; hp.add(th); outline(th, 1.16);
+    // lutut (kn): pivot di ujung paha (y -0,36), anak hip
+    const kn = new THREE.Group(); kn.position.y = -0.36; hp.add(kn);
+    // betis (0,36 m): anak lutut
+    const sh = cyl(0.072, 0.072, 0.36, pantsM, 12); sh.position.y = -0.18; kn.add(sh); outline(sh, 1.16);
+    if (O.tee) { const cuff = cyl(0.088, 0.088, 0.06, dk(O.pants, 0.8), 12); cuff.position.y = -0.32; kn.add(cuff); outline(cuff, 1.1); }
     if (O.cargo) {
       const pk = rbox(0.05, 0.17, 0.12, pantsM, 0.015, 2); pk.position.set(0.09 * side, -0.3, 0.02); hp.add(pk); outline(pk, 1.12);
       const fl = rbox(0.055, 0.05, 0.125, dk(O.pants, 0.7), 0.012); fl.position.set(0.092 * side, -0.235, 0.02); hp.add(fl);
     }
     if (O.sandal) {
-      const ft = sph(0.08, skin, 12, 10); ft.scale.set(1, 0.55, 1.7); ft.position.set(0, -0.735, 0.05); hp.add(ft);
-      const so = rbox(0.16, 0.04, 0.29, shoeM, 0.018, 2); so.position.set(0, -0.77, 0.06); hp.add(so); outline(so, 1.08);
-      const st = rbox(0.15, 0.03, 0.07, shoeM, 0.012); st.position.set(0, -0.70, 0.09); hp.add(st);
+      const ft = sph(0.08, skin, 12, 10); ft.scale.set(1, 0.55, 1.7); ft.position.set(0, -0.375, 0.05); kn.add(ft);
+      const so = rbox(0.16, 0.04, 0.29, shoeM, 0.018, 2); so.position.set(0, -0.41, 0.06); kn.add(so); outline(so, 1.08);
+      const st = rbox(0.15, 0.03, 0.07, shoeM, 0.012); st.position.set(0, -0.34, 0.09); kn.add(st);
     } else if (O.sneaker) {
       const cream = mat(0xe8e0cc);
-      const up = rbox(0.15, 0.10, 0.27, shoeM, 0.045, 3); up.position.set(0, -0.715, 0.06); hp.add(up); outline(up, 1.07);
-      const sl = rbox(0.165, 0.035, 0.29, cream, 0.017, 2); sl.position.set(0, -0.77, 0.06); hp.add(sl);
-      const tc = sph(0.062, cream, 10, 8); tc.scale.set(1.05, 0.75, 1.0); tc.position.set(0, -0.735, 0.15); hp.add(tc);
+      const up = rbox(0.15, 0.10, 0.27, shoeM, 0.045, 3); up.position.set(0, -0.355, 0.06); kn.add(up); outline(up, 1.07);
+      const sl = rbox(0.165, 0.035, 0.29, cream, 0.017, 2); sl.position.set(0, -0.41, 0.06); kn.add(sl);
+      const tc = sph(0.062, cream, 10, 8); tc.scale.set(1.05, 0.75, 1.0); tc.position.set(0, -0.375, 0.15); kn.add(tc);
     } else {
-      const ft = sph(0.08, shoeM, 12, 10); ft.scale.set(1, 0.55, 1.7); ft.position.set(0, -0.745, 0.05); hp.add(ft);
+      const ft = sph(0.08, shoeM, 12, 10); ft.scale.set(1, 0.55, 1.7); ft.position.set(0, -0.385, 0.05); kn.add(ft);
     }
-    return { hp, kn: new THREE.Group() };
+    return { hp, kn };
   }
   const legL = leg(-1), legR = leg(1);
 
@@ -332,7 +347,58 @@ const P = {
   gembok:       { rootY: -0.05, hipsX: 0.3, headX: 0.45, headZ: 0, shL: [-1.3, 0, 0.2], elL: [-0.5, 0, 0], shR: [-1.3, 0, -0.2], elR: [-0.5, 0, 0], hipL: [-0.15, 0, 0], hipR: [-0.15, 0, 0], kneeL: 0.3, kneeR: 0.3, eyes: 1, mouthType: 'line', mouth: [1.0, 0.3], brows: [-0.25, 0.25], padlock: true, lamp: 1.5, tongue: 0 },
   mengintip:    { rootY: -0.29, hipsX: 0.15, headX: 0.1, headZ: 0, headY: 0.35, shL: [-2.1, 0, 0.5], elL: [-0.4, 0, 0], shR: [-1.0, 0, 0], elR: [-1.7, 0, 0], hipL: [-0.9, 0, 0], hipR: [-0.9, 0, 0], kneeL: 0.9, kneeR: 0.9, eyes: 1.1, mouthType: 'line', mouth: [1.0, 0.3], brows: [-0.12, 0.12], lamp: 4, tongue: 0 },
   tanya:        { rootY: 0, hipsX: 0, headX: 0, headZ: 0.18, shL: [-0.6, 0, -0.75], elL: [-0.9, 0, 0], shR: [-0.6, 0, 0.75], elR: [-0.9, 0, 0], hipL: [0, 0, 0], hipR: [0, 0, 0], kneeL: 0.05, kneeR: 0.05, eyes: 1, mouthType: 'smile', mouth: [1.0, 1.0], brows: [0.35, -0.1], tongue: 0.5, blush: true },
+  // --- Pose tambahan (29 Nov 2026, Master: "banyak pose — jongkok dan
+  // lainnya, kaki gak selonjoran"). BUKAN dari kit asli — ditambahkan
+  // di sini supaya applyPose langsung mengenalinya (?shot=<nama>).
+  // ATURAN KAKI (29 Nov 2026: lutut kini BISA DITEKUK — kaki dibagi
+  // paha 0,36 m + betis 0,36 m, lutut kn pivot di y -0,36).
+  // kn.rotation.x POSITIF menekuk betis ke belakang. Jongkok yang benar:
+  // hip -1,1 (paha maju 63°) + knee +1,1 (betis kembali tegak) = lutut
+  // terlipat, telapak di tanah, rootY -0,21. Dari depan, lipatan terbaca
+  // karena paha jadi PENDEK (foreshortening, 39° ke luar) sedang betis
+  // TEGAK penuh (9° ke luar) — sudut lutut 30°. Kaki TIDAK BOLEH
+  // selonjoran (lurus ke depan mendekati horizontal).
+  jongkok:      { rootY: -0.21, hipsX: 0.2, headX: 0.35, headZ: 0.05, shL: [-1.2, 0, 0.3], elL: [-0.2, 0, 0], shR: [-1.2, 0, -0.3], elR: [-0.2, 0, 0], hipL: [-1.1, 0, -0.35], hipR: [-1.1, 0, 0.35], kneeL: 1.1, kneeR: 1.1, eyes: 1, mouthType: 'smile', mouth: [1.0, 0.9], brows: [0.1, -0.1], tongue: 0 },
+  // --- Pose panen kebun (30 Nov 2026, revisi "kayak gini" — Najmi petani
+  // panen tomat, gambar 2): basis jongkok, tangan kanan meraih tomat di
+  // tanaman (shR maju + ayun ke -x), tangan kiri santai ke bawah,
+  // kepala menunduk ke tomat + menoleh ke kamera (headY -0,3 — Najmi
+  // menghadap -x di shot panen, kamera di tenggara). noProp: lentera
+  // disembunyikan supaya tangan bebas.
+  memanen:      { rootY: -0.21, hipsX: 0.25, headX: 0.5, headY: -0.45, headZ: 0.05, shL: [-0.7, 0, 0.15], elL: [-0.2, 0, 0], shR: [-1.25, 0, -0.55], elR: [-0.2, 0, 0], hipL: [-1.1, 0, -0.35], hipR: [-1.1, 0, 0.35], kneeL: 1.1, kneeR: 1.1, eyes: 1, mouthType: 'smile', mouth: [1.0, 0.9], brows: [0.1, -0.1], tongue: 0, noProp: true },
+  melompat:     { rootY: 0.25, hipsX: -0.05, headX: -0.1, headZ: 0, shL: [-2.6, 0, -0.4], elL: [-0.2, 0, 0], shR: [-2.6, 0, 0.4], elR: [-0.2, 0, 0], hipL: [-0.5, 0, -0.15], hipR: [-0.3, 0, 0.15], kneeL: 0, kneeR: 0, eyes: 1.2, mouthType: 'smile', mouth: [1.1, 1.1], brows: [0.3, -0.3], tongue: 0.5 },
+  melambai:     { rootY: 0, hipsX: 0, headX: 0, headZ: 0.12, shL: [0.1, 0, -0.1], elL: [-0.2, 0, 0], shR: [-2.4, 0, 0.5], elR: [-0.2, 0, 0], hipL: [0, 0, 0], hipR: [0, 0, 0], kneeL: 0, kneeR: 0, eyes: 1, mouthType: 'smile', mouth: [1.1, 1.0], brows: [0.25, -0.1], tongue: 0, blush: true },
+  membungkuk:   { rootY: 0, hipsX: 0.4, headX: 0.3, headZ: 0, shL: [0.2, 0, -0.1], elL: [-0.2, 0, 0], shR: [0.2, 0, 0.1], elR: [-0.2, 0, 0], hipL: [0, 0, 0], hipR: [0, 0, 0], kneeL: 0, kneeR: 0, eyes: 0.8, mouthType: 'line', mouth: [1.0, 0.3], brows: [0.1, -0.1], tongue: 0 },
+  berlari:      { rootY: -0.08, hipsX: 0.25, headX: -0.1, headZ: 0, shL: [-0.3, 0, -0.5], elL: [-0.2, 0, 0], shR: [-1.6, 0, 0.5], elR: [-0.2, 0, 0], hipL: [-1.0, 0, -0.15], hipR: [0.6, 0, 0.15], kneeL: 0, kneeR: 0, eyes: 1.1, mouthType: 'o', mouth: [0.9, 1.0], brows: [-0.2, 0.2], tongue: 0.3 },
+  // --- Pose masak Scene 04 Ep 02 (29 Nov 2026, "Memasak di Tepi Sungai").
+  // Semua noProp: true — lentera disembunyikan supaya kedua tangan bebas.
+  // Lengan satu silinder (el dummy, isi [-0.2, 0, 0] konsisten); kaki
+  // tidak selonjoran: hip negatif = paha maju, knee positif = betis
+  // menekuk ke belakang (jongkok ringan = hip -0,5 + knee +0,5).
+  // REVISI 29 Nov 2026 (koreksi Master ke-3, stills v3: pose KAKU +
+  // aksi TIDAK SAMPAI ke objek). Akar masalah TERUKUR (measure-hands.mjs):
+  // di posisi lama (0,0,0,6) tangan 0,9-1,0 m dari wajan, sementara
+  // lengan 0,53 m + spatula 0,21 m = jangkauan maks 0,74 m — TIDAK MUNGKIN
+  // sampai (kontak v2/v3 hanya proyeksi 2D kamera on-axis). Perbaikan:
+  // (1) Najmi MENDEKAT + GESER KIRI ke (-0,15, 0, 1,20) di shot masak
+  // 03-11 (override di blok s04 index.html, BUKAN di sini); (2) pose
+  // kini CONDONG LEBIH DALAM (hipsX 0,35-0,5) + kepala menunduk ke objek
+  // (headX 0,55-0,65) + sedikit tekuk lutut; (3) lengan kerja AYUN KE
+  // KIRI (shR.z negatif besar) supaya tangan mendarat DI ATAS wajan/
+  // talenan, bukan di depan dada; (4) lengan yang tidak bekerja TIDAK
+  // menggantung lurus — bertumpu di tepi meja. Nilai bahu di sini
+  // dihitung dari bola jangkau 0,53 m di sekitar bahu (terukur).
+  memotong:      { rootY: -0.05, hipsX: 0.29, headX: 0.65, headZ: 0.08, shL: [-0.90, 0, 0.33], elL: [-0.2, 0, 0], shR: [-1.15, 0, 0.26], elR: [-0.2, 0, 0], hipL: [-0.35, 0, -0.15], hipR: [-0.35, 0, 0.15], kneeL: 0.35, kneeR: 0.35, eyes: 0.9, mouthType: 'line', mouth: [0.9, 0.3], brows: [-0.3, 0.3], tongue: 0, noProp: true },
+  mengaduk:      { rootY: -0.05, hipsX: 0.45, headX: 0.6, headZ: 0.05, shL: [-0.94, 0, -0.25], elL: [-0.2, 0, 0], shR: [-1.40, 0, -0.84], elR: [-0.2, 0, 0], hipL: [-0.3, 0, -0.1], hipR: [-0.3, 0, 0.1], kneeL: 0.3, kneeR: 0.3, eyes: 0.9, mouthType: 'line', mouth: [0.9, 0.3], brows: [-0.3, 0.3], tongue: 0, noProp: true },
+  menuang:       { rootY: -0.03, hipsX: 0.35, headX: 0.55, headZ: 0.08, shL: [-0.88, 0, -0.23], elL: [-0.2, 0, 0], shR: [-1.52, 0, -0.85], elR: [-0.2, 0, 0], hipL: [-0.25, 0, -0.1], hipR: [-0.25, 0, 0.1], kneeL: 0.25, kneeR: 0.25, eyes: 1.0, mouthType: 'o', mouth: [0.7, 0.8], brows: [0.2, -0.1], tongue: 0, noProp: true },
+  'memecah-telur': { rootY: -0.03, hipsX: 0.33, headX: 0.6, headZ: 0.12, shL: [-1.34, 0, 0.10], elL: [-0.2, 0, 0], shR: [-1.42, 0, -0.65], elR: [-0.2, 0, 0], hipL: [-0.2, 0, -0.1], hipR: [-0.2, 0, 0.1], kneeL: 0.25, kneeR: 0.25, eyes: 1.0, mouthType: 'o', mouth: [0.7, 0.9], brows: [-0.3, 0.3], tongue: 0, noProp: true },
+  menyajikan:    { rootY: 0, hipsX: 0.15, headX: 0.2, headZ: 0.1, shL: [0.2, 0, -0.3], elL: [-0.2, 0, 0], shR: [-0.9, 0, -0.2], elR: [-0.2, 0, 0], hipL: [0, 0, 0], hipR: [0, 0, 0], kneeL: 0.05, kneeR: 0.05, eyes: 1.0, mouthType: 'smile', mouth: [1.2, 1.1], brows: [0.15, -0.1], tongue: 0, blush: true, noProp: true },
+  'memilih-tempat': { rootY: 0, hipsX: 0.05, headX: -0.15, headY: 0.3, headZ: 0.12, shL: [0.1, 0, -0.25], elL: [-0.2, 0, 0], shR: [-2.0, 0, 0.35], elR: [-0.2, 0, 0], hipL: [0, 0, 0], hipR: [0, 0, 0], kneeL: 0.05, kneeR: 0.05, eyes: 1.1, mouthType: 'o', mouth: [0.7, 0.8], brows: [0.3, -0.1], tongue: 0, noProp: true },
 };
+
+// Daftar nama pose (29 Nov 2026 — supaya ?shot=<nama pose> langsung
+// dipakai sebagai pose, termasuk 5 pose tambahan di atas).
+export const POSE_NAMES = Object.keys(P);
 // 7 ekspresi model sheet (desain Aurelia). Hanya wajah + sikap badan; tanpa lentera.
 const B = { rootY: 0, hipsX: 0, headX: 0, headZ: 0, shL: [0, 0, -0.05], elL: [0, 0, 0], shR: [0, 0, 0.05], elR: [0, 0, 0], hipL: [0, 0, 0], hipR: [0, 0, 0], kneeL: 0, kneeR: 0, eyes: 1, mouthType: 'line', mouth: [1, 0.3], brows: [0, 0], tongue: 0, noProp: true };
 export const EXPR = ['neutral', 'curious', 'surprised', 'relaxed', 'happy', 'tired', 'focused'];

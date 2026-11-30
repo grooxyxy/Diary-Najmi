@@ -29,8 +29,22 @@ export function applySakuraStyle(scene, renderer, camera, opts = {}) {
 
   // 1) Semua MeshStandardMaterial -> MeshToonMaterial (ramp 3 band).
   //    map, warna, emissive dipertahankan (jendela/lentera/neon tetap hangat).
+  //    KECUALI mesh makanan PBR (userData.keepPBR === true, ditandai di
+  //    props-masak.js): dilewati konversi — tetap MeshStandardMaterial,
+  //    tanpa toon, tanpa outline. Efek "makanan anime": makanan realistis
+  //    (gradasi halus + specular) di dunia bergaya toon. Flag dicek di
+  //    MESH (bukan material) karena converter mengiterasi mesh dan
+  //    mengganti o.material per mesh; material yang di-share dengan mesh
+  //    lain tidak ikut berubah (converter membuat MeshToonMaterial baru,
+  //    bukan memutasi material aslinya).
+  //    Langit siang: set boleh menolak reset ke 0x9fc8e8
+  //    (scene.userData.keepBackground === true — dipakai Sungai Sela
+  //    yang butuh langit lebih biru jenuh; tanpa guard ini, override
+  //    background di dalam builder selalu ditimpa di sini karena style
+  //    dipanggil SETELAH builder — pola hutan-embun saja tidak cukup).
   scene.traverse(o => {
     if (o.isMesh && o.material && o.material.isMeshStandardMaterial) {
+      if (o.userData.keepPBR === true) return;
       const m = o.material;
       o.material = new THREE.MeshToonMaterial({
         color: m.color,
@@ -69,7 +83,7 @@ export function applySakuraStyle(scene, renderer, camera, opts = {}) {
       if (o.color.getHex() === 0xffe0b3) o.intensity = day ? 2.6 : 0.5;   // matahari (siang) / fill hangat (malam)
     }
   });
-  if (day) { scene.background.set(0x9fc8e8); if (scene.fog) scene.fog.color.set(0x9fc8e8); }
+  if (day && !scene.userData.keepBackground) { scene.background.set(0x9fc8e8); if (scene.fog) scene.fog.color.set(0x9fc8e8); }
 
   // 3) Grade akhir: split-tone — bayangan ungu, highlight putih-kertas hangat,
   //    blacks diangkat. Tanpa bloom, tanpa DOF, tanpa motion blur.

@@ -33,6 +33,7 @@ import { buildDapur } from './set-dapur.js';
 import { buildGudang } from './set-gudang.js';
 import { buildPadangAruna } from './set-padang-aruna.js';
 import { buildHutanEmbun } from './set-hutan-embun.js';
+import { buildSungaiSela } from './set-sungai-sela.js'; // Ep.02 Sc.04 (30 Nov 2026)
 import { buildProps } from './set-props.js';
 // Builder props satuan (28 Nov 2026, shot 'selfie'): dipakai langsung
 // di meja selfie (bukan meja demo 6,4 m di set-props.js).
@@ -146,6 +147,7 @@ else if (setName === 'kamar-tidur') buildScaledSet(scene, buildKamarTidur);
 else if (setName === 'dapur') buildScaledSet(scene, buildDapur);
 else if (setName === 'gudang') buildScaledSet(scene, buildGudang);
 else if (setName === 'padang-aruna') buildPadangAruna(scene);
+else if (setName === 'sungai-sela') buildSungaiSela(scene);
 else if (setName === 'hutan-embun') buildHutanEmbun(scene);
 else if (setName === 'props') buildProps(scene);
 else if (setName === 'rumah') buildRumah(scene, showRoof);
@@ -185,6 +187,8 @@ const CHAR_PLACE = {
   'props':             { pos: [3.9, 0, 1.8], cam: { pos: [5.0, 2.2, 5.0], look: [3.9, 1.2, 1.8] } },
   // Rumah utuh (28 Nov 2026): Najmi di teras depan Pintu Utama.
   'rumah':            { pos: [1.8, 0, 11.5], cam: { pos: [3.0, 2.4, 15.5], look: [1.8, 1.2, 11.5] } },
+  // Sungai Sela (Ep.02 Sc.04, 30 Nov 2026): Najmi di depan meja masak.
+  'sungai-sela':      { pos: [0, 0, 0.6], cam: { pos: [2, 2.2, 8], look: [0, 1.2, 0.6] } },
 };
 
 // ?char=0: tanpa karakter — hanya latar (untuk set Jakarta).
@@ -313,6 +317,14 @@ const camera = new THREE.PerspectiveCamera(38, innerWidth / innerHeight, 0.1, 50
 // 40-90 m dari kamera — fog siang default (far 30) + far plane 50
 // akan menelan semuanya. Longgarkan keduanya hanya untuk set ini.
 if (setName === 'padang-aruna') {
+  scene.fog.far = day ? 120 : 80;
+  camera.far = 150;
+  camera.updateProjectionMatrix();
+}
+// Sungai Sela (Ep.02 Sc.04, 30 Nov 2026): set luar ruang — gunung jauh
+// z -55..-68 + tanah 120x120. Fog far 120 (siang) / 80 (malam) seperti
+// padang-aruna, camera.far 150 — kalau tidak gunung tertelan fog.
+if (setName === 'sungai-sela') {
   scene.fog.far = day ? 120 : 80;
   camera.far = 150;
   camera.updateProjectionMatrix();
@@ -608,8 +620,17 @@ if (noChar) {
 // Mode animasi (?anim=<id segmen>): frame digambar sesuai waktu oleh
 // anim.js lewat window.ANIM.frame(t) — dipanggil render-scene.mjs.
 if (params.get('anim')) {
-  const { setup } = await import('./anim.js');
+  // Scene 04 Ep.02 (30 Nov 2026): segmen s04-* memakai anim-scene04.js,
+  // segmen EP01 tetap memakai anim.js.
+  const animMod = params.get('anim').startsWith('s04-') ? './anim-scene04.js' : './anim.js';
+  const { setup } = await import(animMod);
   window.ANIM = setup({ THREE, scene, camera, renderer, composer, params, setName, applyPose, char: window.__char });
+  // Konversi Sakura ULANG (30 Nov 2026): props yang dibangun ANIM setup()
+  // (meja/kompor/wajan/barang meja) datang SETELAH konversi pertama di atas,
+  // jadi tanpa ini mereka tetap MeshStandardMaterial — gelap (kompor + meja
+  // hitam) sementara set + karakter sudah toon; makanan keepPBR tetap dilewati.
+  // Idempotent: material yang sudah toon dilewati, lampu di-set ulang nilainya.
+  if (style === 'sakura') composer = applySakuraStyle(scene, renderer, camera, { day });
   window.ANIM.frame(window.ANIM.t0); window.ANIM.frame(window.ANIM.t0);
   window.READY = true;
 } else {
