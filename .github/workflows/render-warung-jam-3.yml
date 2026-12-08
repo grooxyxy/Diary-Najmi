@@ -1,0 +1,63 @@
+name: Render Warung Jam 3
+on:
+  workflow_dispatch:
+    inputs:
+      size:
+        description: Ukuran render (hasil akhir tetap 1080x1920)
+        type: choice
+        options: [1080x1920, 720x1280, 360x640]
+        default: 1080x1920
+  push:
+    paths:
+      - 'warung-jam-3-render/**'
+      - '.github/workflows/render-warung-jam-3.yml'
+
+# Sumber dan pipeline ada di folder warung-jam-3-render/;
+# file ini hanya penempatan yang diwajibkan GitHub
+# (workflow harus di .github/workflows/ di root repo).
+# Push ke folder itu auto-render 1080x1920;
+# manual run bisa pilih ukuran tes 360x640 / 720x1280.
+
+defaults:
+  run:
+    working-directory: warung-jam-3-render
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        chunk: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg fonts-dejavu
+      - run: pip install playwright numpy pillow && playwright install --with-deps chromium
+      - run: node check.mjs
+      - name: Render 9 detik
+        run: |
+          N=$(printf %02d ${{ matrix.chunk }})
+          python -u skills/horrorcraft/scripts/capture.py . "chunk$N:video=9,30,-,$(( ${{ matrix.chunk }} * 9 ))" \
+            --page film/index.html --size ${{ inputs.size || '1080x1920' }} --out frames
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chunk-${{ matrix.chunk }}
+          path: warung-jam-3-render/frames/chunk*.mp4
+          if-no-files-found: error
+
+  gabung:
+    needs: render
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { pattern: chunk-*, path: warung-jam-3-render/parts, merge-multiple: true }
+      - run: command -v ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
+      - run: bash gabung.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: warung-jam-3-final
+          path: warung-jam-3-render/warung-jam-3.mp4

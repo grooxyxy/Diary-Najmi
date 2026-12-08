@@ -1,0 +1,10 @@
+{
+  "_about": "Horror light sets by condition: key (the one hard light), fill (the frontal wash that keeps shapes readable), leak (the colour shadows let through: never black), haze (the far fog colour, LIGHTER than the near ground so dark pieces silhouette against it). The first four are the 3D template's moods (?mood=moonfog|sodium|embers|dawn, createHarness({ mood })); the rest are for other engines or your own moods. Values are sRGB hex.",
+  "moonfog": { "use": "a cold moon behind-left, deep blue fog, warm practical lamps as the only comfort (the template default)", "key": "#9db4ee", "fill": "#3a527c", "leak": "#0c1a3a", "haze": "#2f414d" },
+  "sodium": { "use": "a failing streetlight: sick yellow-green key, brown-black shadows, static", "key": "#d6cf6a", "fill": "#3a4a2c", "leak": "#1c1c06", "haze": "#12130a" },
+  "embers": { "use": "red emergency light in a dead place: one hard colour, almost no fill", "key": "#e0442a", "fill": "#3a1010", "leak": "#2a0504", "haze": "#12040a" },
+  "dawn": { "use": "the grey hour before morning: flat, cold, nothing hidden and nothing safe", "key": "#c3ccd6", "fill": "#7b8894", "leak": "#262e38", "haze": "#6b757d" },
+  "candle": { "use": "one flame in a large dark room: a tiny warm pool, everything else navy-black", "key": "#ffb35a", "fill": "#1a2030", "leak": "#0a0c18", "haze": "#0a0c14" },
+  "fluorescent": { "use": "a cold green-white tube that buzzes and drops out: hospitals, corridors, basements", "key": "#cfeede", "fill": "#7e9c94", "leak": "#14201e", "haze": "#3a4a46" },
+  "flashlight": { "use": "no ambient at all: a hand-held cone (a spot light you aim) and the dark", "key": "#fff3d0", "fill": "#080a10", "leak": "#05060a", "haze": "#06080c" }
+}

@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>horrorcraft - sound lab</title>
+<link rel="icon" href="data:,">
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; background: #07090b; color: #b9c4c0; font: 15px/1.4 system-ui, sans-serif; padding: 20px; max-width: 760px; margin-inline: auto; }
+  h1 { font-weight: 500; font-size: 20px; letter-spacing: .04em; }
+  p { color: #7d8a86; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin: 18px 0; }
+  button { background: #12181b; color: #cfd8d4; border: 1px solid #26312f; border-radius: 8px; padding: 14px 10px; font: inherit; cursor: pointer; }
+  button:hover, button:focus-visible { border-color: #6e8a80; outline: none; }
+  button small { display: block; color: #6b7873; margin-top: 4px; }
+  .row { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; margin: 10px 0; }
+  input[type=range] { width: 160px; }
+  #scare { border-color: #6a2a2a; color: #e8b9b9; }
+</style>
+<script type="importmap">{ "imports": { "horrorcraft/": "../../" } }</script>
+</head>
+<body>
+<h1>horrorcraft / sound lab</h1>
+<p>Every sound here is generated in your browser by <code>dread-sfx.js</code>. Same seed, same sound. Keep the volume low: the hit is loud.</p>
+<div class="row">
+  <label>seed <input id="seed" type="range" min="1" max="30" value="1"> <output id="seedv">1</output></label>
+  <label>room <select id="room"><option>dry</option><option selected>chapel</option><option>cellar</option><option>hall</option><option>forest</option></select></label>
+  <label>volume <input id="vol" type="range" min="0" max="1" step="0.05" value="0.5"></label>
+</div>
+<div class="grid" id="grid"></div>
+<div class="row"><button id="scare">play the scare sequence (loud)</button></div>
+<script type="module">
+import { SFX, SFX_NAMES, voice, mixSfx, createSfx } from 'horrorcraft/lib/dread-sfx.js';
+const $ = (id) => document.getElementById(id);
+let ctx = null;
+const play = (buf, ch2) => {
+  ctx ||= new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 48000 });
+  ctx.resume();
+  const n = ch2 ? ch2[0].length : buf.length, ab = ctx.createBuffer(2, n, 48000);
+  ab.getChannelData(0).set(ch2 ? ch2[0] : buf); ab.getChannelData(1).set(ch2 ? ch2[1] : buf);
+  const g = ctx.createGain(); g.gain.value = Number($('vol').value); const s = ctx.createBufferSource(); s.buffer = ab; s.connect(g); g.connect(ctx.destination); s.start();
+};
+$('seed').oninput = () => { $('seedv').textContent = $('seed').value; };
+for (const name of SFX_NAMES) {
+  const b = document.createElement('button'); b.innerHTML = `${name}<small>generate + play</small>`;
+  b.onclick = () => { const seed = Number($('seed').value), m = mixSfx([{ t: 0.05, name, seed, db: -6 }], 9, { room: $('room').value }); play(null, m.channels); };
+  $('grid').append(b);
+}
+$('scare').onclick = () => {
+  const S = createSfx(null, { duration: 9, room: $('room').value });
+  S.bed({ to: 9 }).at(0.5, 'creak', { pan: -0.4, distance: 0.4 }).scare(6, { kind: 'slam' });
+  const m = S.render(9); play(null, m.channels);
+};
+</script>
+</body>
+</html>
