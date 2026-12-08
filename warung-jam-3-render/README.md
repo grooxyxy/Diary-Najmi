@@ -8,6 +8,10 @@ Lokasi di repo Diary-Najmi: folder `warung-jam-3-render/` ini, workflow
 2. Untuk tes cepat pilih 360x640. Untuk final pilih 1080x1920.
 3. Unduh artifact `warung-jam-3-final`.
 
+Catatan render: workflow memanggil capture.py dengan `?res=1` — tanpa itu
+di 1080x1920 halaman tidak pernah ready dalam 300 detik (kanvas ground
+terlalu besar pada PRINT 2.5x). Jangan hapus `?res=1` itu.
+
 Repo publik: menit Actions gratis. Repo privat: render penuh bisa memakan banyak kuota menit
 (perkiraan kasar belasan jam-job untuk 1080x1920).
 

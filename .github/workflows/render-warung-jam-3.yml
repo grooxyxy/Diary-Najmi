@@ -17,6 +17,13 @@ on:
 # (workflow harus di .github/workflows/ di root repo).
 # Push ke folder itu auto-render 1080x1920;
 # manual run bisa pilih ukuran tes 360x640 / 720x1280.
+#
+# ?res=1: perbaikan run pertama (48099738805, 19/20 chunk gagal).
+# Tanpa itu PRINT di 1080x1920 jadi 2.5x, kanvas ground ~90 Mpx,
+# dan halaman tidak pernah ready dalam 300 detik
+# ("no window.__horrorcraft.ready after 300 s").
+# Dengan res=1 halaman ready ~23 detik di tes lokal (1080x1920),
+# dan di 360x640 ready ~7 detik. Output tetap 1080x1920.
 
 defaults:
   run:
@@ -41,7 +48,7 @@ jobs:
         run: |
           N=$(printf %02d ${{ matrix.chunk }})
           python -u skills/horrorcraft/scripts/capture.py . "chunk$N:video=9,30,-,$(( ${{ matrix.chunk }} * 9 ))" \
-            --page film/index.html --size ${{ inputs.size || '1080x1920' }} --out frames
+            --page "film/index.html?res=1" --size ${{ inputs.size || '1080x1920' }} --out frames
       - uses: actions/upload-artifact@v4
         with:
           name: chunk-${{ matrix.chunk }}
