@@ -608,7 +608,13 @@ def main():
                 deadline = time.monotonic() + 300.0
                 while time.monotonic() < deadline and len(errors) == e0:
                     try:
-                        pg.wait_for_function(f'{hk} && {hk}.ready', timeout=300)
+                        # Playwright timeout/polling are in ms, and the default
+                        # polling is 'raf': at 1080x1920 one SwiftShader frame
+                        # takes >300 ms, so the old timeout=300 (ms) expired
+                        # before the next animation frame ever fired — ready
+                        # was already true, it was just never checked.
+                        # Poll on a timer instead, with a 300 s timeout.
+                        pg.wait_for_function(f'{hk} && {hk}.ready', timeout=300000, polling=100)
                         ready = True
                         break
                     except Exception:
