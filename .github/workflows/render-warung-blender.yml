@@ -5,6 +5,9 @@ on:
       draft:
         description: "Draft cepat? true/false (false = penuh 1080x1920, 48 spp)"
         default: "true"
+      look:
+        description: "Look: v1 (draft pertama) / v2 (perbaikan lookdev: key hangat, kulit SSS, hantu tembus pandang)"
+        default: "v1"
       res:
         description: "Resolusi lebar frame: auto (ikut draft) / 540 / 720 / 1080"
         default: "auto"
@@ -21,12 +24,11 @@ on:
 # TIDAK ada trigger push: render 1080x1920 penuh (5400 frame Cycles) terlalu
 # berat untuk jalan otomatis tiap push — jalankan manual dari tab Actions.
 # Draft (default): 540x960, 16 spp, untuk uji pipeline ujung-ke-ujung.
-# v2 (12 Des 2026): input 'look' dihapus — build_scene.py v2 tidak lagi
-# punya saklar WARUNG_LOOK (look v2 tidak dibawa ke v2).
 
 env:
   WARUNG_RES: ${{ github.event.inputs.res != 'auto' && github.event.inputs.res || (github.event.inputs.draft == 'true' && '540' || '1080') }}
   WARUNG_SPP: ${{ github.event.inputs.spp != 'auto' && github.event.inputs.spp || (github.event.inputs.draft == 'true' && '16' || '48') }}
+  WARUNG_LOOK: ${{ github.event.inputs.look }}
 
 defaults:
   run:
