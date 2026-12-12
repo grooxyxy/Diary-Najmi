@@ -60,7 +60,11 @@ jobs:
           END=$(( (${{ matrix.chunk }} + 1) * 36 ))
           xvfb-run -a ./blender-5.3.0-linux-x64/blender -b --python build_scene.py -- \
             --start $START --end $END --size ${{ inputs.size || '720x1280' }} --out frames/chunk${{ matrix.chunk }}
-          ffmpeg -y -framerate 24 -i frames/chunk${{ matrix.chunk }}/frame_%04d.png \
+          # PENTING: -start_number $START — ffmpeg image2 cuma nyari frame
+          # nomor 0-4 kalau tidak dikasih tahu. Chunk 0 lolos karena frame
+          # 0001 ada di rentang itu; chunk 1-3 gagal 12 Des 2026 padahal
+          # 36 frame/chunk sudah ke-render semua (ffmpeg exit 254).
+          ffmpeg -y -framerate 24 -start_number $START -i frames/chunk${{ matrix.chunk }}/frame_%04d.png \
             -c:v libx264 -pix_fmt yuv420p chunk${{ matrix.chunk }}.mp4
       - uses: actions/upload-artifact@v4
         with:
