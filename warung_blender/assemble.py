@@ -5,7 +5,13 @@ import bpy, os, sys, json, glob, random, math
 ROOT = os.path.dirname(os.path.abspath(__file__)); A = lambda *p: os.path.join(ROOT, *p)
 a = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:]
 g = lambda k, d=None: a[a.index(k) + 1] if k in a else d
-FPS = 30; TOTAL = 5400; W, H = 1080, 1920
+FPS = 30; TOTAL = 5400
+# Resolusi output ikut WARUNG_RES (di-set workflow dari input res/spp).
+# Dulu W,H dikunci 1080x1920 sehingga frame draft 540p di-upscale jadi
+# "HD palsu" (skill procedural-blender-animation: render resolusi rendah
+# adalah preview — jangan di-upscale). Sekarang output = resolusi sumber.
+_W = int(os.environ.get("WARUNG_RES", "1080"))
+W, H = _W, _W * 16 // 9
 random.seed(11)
 TIM = json.load(open(A("data", "timings.json"), encoding="utf-8"))
 bpy.ops.wm.read_factory_settings(use_empty=True)

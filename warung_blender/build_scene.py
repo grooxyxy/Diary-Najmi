@@ -726,6 +726,49 @@ for o_ in bpy.data.objects:
                 if k.interpolation == 'BEZIER': k.handle_left_type = k.handle_right_type = 'AUTO_CLAMPED'
 json.dump([dict(name=n, start=a, end=b) for n, a, b in CAMS], open(A("data", "shots.json"), "w"), indent=1)
 
+# ------------------------------------------------------------------ look v2 (perbaikan lookdev, skill three-d-lookdev)
+# WARUNG_LOOK=v1 (default, tampilan draft pertama) / v2 (perbaikan).
+# v2: key hangat dari arah kamera + rim/bulan lebih kuat, kulit SSS tipis
+# (kulit flat rough 0.65-0.75 tanpa SSS terbaca seperti plastik), hantu
+# tembus pandang + emisi cyan (material hantu di GLB opaque putih polos).
+# Dipakai lewat env WARUNG_LOOK atau argumen --look v2. v1 tetap bisa
+# diulang persis (reproducible) karena default-nya v1.
+LOOK = os.environ.get("WARUNG_LOOK", "v1")
+if "--look" in ARGS: LOOK = ARGS[ARGS.index("--look") + 1]
+if LOOK == "v2":
+    def _is_skin(m):
+        bs = m.node_tree.nodes.get('Principled BSDF') if m.use_nodes else None
+        if not bs: return False
+        r, g, b = bs.inputs['Base Color'].default_value[:3]
+        return 0.6 < r < 0.98 and 0.28 < g < 0.62 and 0.12 < b < 0.42 and r > g > b
+    for a_ in (dimas, busari, ibu):
+        for o_ in a_.meshes:
+            for m_ in o_.data.materials:
+                if m_ and _is_skin(m_):
+                    bs = m_.node_tree.nodes['Principled BSDF']
+                    bs.inputs['Roughness'].default_value = 0.5
+                    try:
+                        bs.inputs['Subsurface Weight'].default_value = 0.18
+                        # Blender 5.3: tint SSS ikut Base Color (tidak ada input 'Subsurface Color' lagi)
+                        bs.inputs['Subsurface Radius'].default_value = (0.5, 0.22, 0.12)
+                    except Exception as e: print("sss warn", e)
+    for o_ in hantu.meshes:
+        for m_ in o_.data.materials:
+            if m_ and m_.use_nodes:
+                bs = m_.node_tree.nodes.get('Principled BSDF')
+                if bs:
+                    bs.inputs['Alpha'].default_value = 0.55
+                    bs.inputs['Emission Color'].default_value = (0.55, 0.9, 0.95, 1)
+                    bs.inputs['Emission Strength'].default_value = 0.35
+                m_.blend_method = 'BLEND'
+                try: m_.shadow_method = 'NONE'
+                except Exception: pass
+    KEY_T = empty('Key_T', (-9.5, -82.0, 1.6))
+    KEY = light('Key_Wajah', 'AREA', (-9.0, -78.5, 2.8), 60, (1.0, 0.85, 0.65), size=2.5, target=KEY_T)
+    RIM.data.energy = 850
+    MOON.data.energy = 0.75
+    print("LOOK v2 aktif")
+
 # ------------------------------------------------------------------ simpan / still uji
 bpy.ops.file.pack_all()
 bpy.ops.wm.save_as_mainfile(filepath=OUT)

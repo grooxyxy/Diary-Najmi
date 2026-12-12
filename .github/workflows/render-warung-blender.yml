@@ -3,8 +3,17 @@ on:
   workflow_dispatch:
     inputs:
       draft:
-        description: "Draft cepat (540x960, 16 sampel)? true/false"
+        description: "Draft cepat? true/false (false = penuh 1080x1920, 48 spp)"
         default: "true"
+      look:
+        description: "Look: v1 (draft pertama) / v2 (perbaikan lookdev: key hangat, kulit SSS, hantu tembus pandang)"
+        default: "v1"
+      res:
+        description: "Resolusi lebar frame: auto (ikut draft) / 540 / 720 / 1080"
+        default: "auto"
+      spp:
+        description: "Sampel Cycles per frame: auto (ikut draft) / 16 / 32 / 48"
+        default: "auto"
 
 # Salinan adaptasi dari warung_blender/.github/workflows/render.yml (file
 # aslinya tetap di folder sebagai dokumentasi). GitHub hanya menjalankan
@@ -17,8 +26,9 @@ on:
 # Draft (default): 540x960, 16 spp, untuk uji pipeline ujung-ke-ujung.
 
 env:
-  WARUNG_RES: ${{ github.event.inputs.draft == 'true' && '540' || '1080' }}
-  WARUNG_SPP: ${{ github.event.inputs.draft == 'true' && '16' || '48' }}
+  WARUNG_RES: ${{ github.event.inputs.res != 'auto' && github.event.inputs.res || (github.event.inputs.draft == 'true' && '540' || '1080') }}
+  WARUNG_SPP: ${{ github.event.inputs.spp != 'auto' && github.event.inputs.spp || (github.event.inputs.draft == 'true' && '16' || '48') }}
+  WARUNG_LOOK: ${{ github.event.inputs.look }}
 
 defaults:
   run:
