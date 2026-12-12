@@ -5,19 +5,16 @@ import bpy, os, sys, json, glob, random, math
 ROOT = os.path.dirname(os.path.abspath(__file__)); A = lambda *p: os.path.join(ROOT, *p)
 a = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:]
 g = lambda k, d=None: a[a.index(k) + 1] if k in a else d
-FPS = 30; TOTAL = 5400
-# Resolusi output ikut WARUNG_RES (di-set workflow dari input res/spp).
-# Dulu W,H dikunci 1080x1920 sehingga frame draft 540p di-upscale jadi
-# "HD palsu" (skill procedural-blender-animation: render resolusi rendah
-# adalah preview — jangan di-upscale). Sekarang output = resolusi sumber.
-_W = int(os.environ.get("WARUNG_RES", "1080"))
-W, H = _W, _W * 16 // 9
+FPS = 30; TOTAL = 5400; W, H = 1080, 1920
+# opsi pratinjau: --range 30 32 (detik) dan --scale 25 (persen resolusi)
 random.seed(11)
 TIM = json.load(open(A("data", "timings.json"), encoding="utf-8"))
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sc = bpy.context.scene
 sc.render.fps = FPS; sc.frame_start = 0; sc.frame_end = TOTAL - 1
-sc.render.resolution_x = W; sc.render.resolution_y = H; sc.render.resolution_percentage = 100
+sc.render.resolution_x = W; sc.render.resolution_y = H; sc.render.resolution_percentage = int(g("--scale", 100))
+if "--range" in a:
+    i_ = a.index("--range"); sc.frame_start, sc.frame_end = int(float(a[i_ + 1]) * FPS), int(float(a[i_ + 2]) * FPS) - 1
 se = sc.sequence_editor_create()
 S = se.strips if hasattr(se, "strips") else se.sequences
 
@@ -42,38 +39,29 @@ vg = np.zeros((H, W, 4), np.uint8); vg[..., 3] = (al * 255).astype(np.uint8); vg
 os.makedirs(A("assets", "gen"), exist_ok=True); Image.fromarray(vg, "RGBA").save(A("assets", "gen", "vignette.png"))
 vs = S.new_image("vignette", A("assets", "gen", "vignette.png"), 2, 0); vs.frame_final_duration = TOTAL; vs.blend_type = 'ALPHA_OVER'
 
-# ---------------- caption horor: nama (merah darah) di atas, dialog (putih tulang) di bawah
-fN = bpy.data.fonts.load(A("fonts", "Creepster-Regular.ttf")); fD = bpy.data.fonts.load(A("fonts", "IMFeENrm28P.ttf"))
-NAME_COL = {"DIMAS": (0.80, 0.07, 0.05, 1), "BU SARI": (0.62, 0.02, 0.03, 1), "IBU": (0.78, 0.18, 0.08, 1), "NARATOR": (0.55, 0.62, 0.72, 1)}
-def tstrip(name, ch, f0, f1, text, font, size, col, y, wrap=0.88, outline=0.12, shadow=True, ocol=(0, 0, 0, 1)):
-    t = S.new_effect(name, 'TEXT', ch, f0, length=max(f1 - f0, 2))
-    t.text = text; t.font = font; t.font_size = size; t.color = col
-    t.location = (0.5, y); t.anchor_x = 'CENTER'; t.anchor_y = 'CENTER'; t.wrap_width = wrap
-    t.use_outline = True; t.outline_color = ocol; t.outline_width = outline
-    t.use_shadow = shadow; t.shadow_color = (0, 0, 0, 0.9)
+# ---------------- caption + watermark + jumpscare (PNG/WAV dari tools/gen_overlay.py)
+import subprocess
+subprocess.run([sys.executable, A("tools", "gen_overlay.py")], check=True)
+def gambar(name, ch, png, f0, f1, alpha=1.0, fade=0):
+    t = S.new_image(name, A("assets", "gen", png), ch, f0); t.frame_final_duration = max(f1 - f0, 2)
+    t.blend_type = 'ALPHA_OVER'; t.blend_alpha = alpha
+    if fade and f1 - f0 > 2 * fade:
+        for fr, al in ((f0, 0.0), (f0 + fade, alpha), (f1 - fade, alpha), (f1 - 1, 0.0)):
+            t.blend_alpha = al; t.keyframe_insert("blend_alpha", frame=fr)
     return t
-def flick(t, f0, f1, base=1.0, tremble=False, x0=0.5):
-    t.blend_alpha = 0.0; t.keyframe_insert("blend_alpha", frame=f0)
-    seq = [(1, 0.15), (2, 1.0), (3, 0.35), (5, 0.9), (6, 0.55), (8, base)]      # muncul dengan kedip glitch
-    for df, al in seq: t.blend_alpha = al * base if al < 1 else base; t.keyframe_insert("blend_alpha", frame=f0 + df)
-    for fr in range(f0 + 12, f1 - 8, random.randint(26, 52)):                    # sesekali berkedip
-        for df, al in ((0, base), (1, 0.3 * base), (2, base), (3, 0.6 * base), (4, base)): t.blend_alpha = al; t.keyframe_insert("blend_alpha", frame=fr + df)
-    t.blend_alpha = base; t.keyframe_insert("blend_alpha", frame=f1 - 6); t.blend_alpha = 0.0; t.keyframe_insert("blend_alpha", frame=f1)
-    if tremble:
-        for fr in range(f0, f1, 3):
-            t.location = (x0 + random.uniform(-0.0035, 0.0035), t.location[1] + 0.0); t.keyframe_insert("location", frame=fr)
-n = 0
-for c in TIM["captions"]:
+for i, c in enumerate(TIM["captions"]):
     f0 = int(round(c["start"] * FPS)); f1 = min(int(round(c["end"] * FPS)), TOTAL)
-    if f1 - f0 < 6: continue
-    n += 1; sp = c["speaker"]; col = NAME_COL[sp]
-    # glow merah di belakang nama
-    gl = tstrip(f"glow{n}", 5, f0, f1, sp, fN, 118, (col[0], col[1] * .3, col[2] * .3, 1), 0.30, outline=0.45, shadow=False, ocol=(col[0], 0.0, 0.0, 0.55))
-    nm = tstrip(f"nama{n}", 6, f0, f1, sp, fN, 118, col, 0.30, outline=0.14)
-    dl = tstrip(f"dialog{n}", 7, f0, f1, c["text"], fD, 80, (0.94, 0.92, 0.85, 1), 0.215, outline=0.10)
-    try: dl.use_box = True; dl.box_color = (0, 0, 0, 0.38); dl.box_margin = 0.012
-    except Exception: pass
-    flick(gl, f0, f1, 0.35, True); flick(nm, f0, f1, 1.0, True); flick(dl, f0, f1, 1.0, False)
+    if f1 - f0 >= 6: gambar(f"cap{i}", 5 + i % 2, f"cap_{i:02d}.png", f0, f1, fade=3)
+gambar("watermark", 8, "watermark.png", 0, TOTAL)
+# jumpscare 02:19: satu kilat merah singkat + hentakan zoom + stinger
+JS = 139 * FPS
+k = gambar("kilat", 7, "kilat.png", JS, JS + 4, 0.55)
+for fr, al in ((JS, 0.55), (JS + 1, 0.3), (JS + 3, 0.0)): k.blend_alpha = al; k.keyframe_insert("blend_alpha", frame=fr)
+sx, sy = v.transform.scale_x, v.transform.scale_y
+for df, z, dx, dy in ((-1, 1.0, 0, 0), (0, 1.22, 0, 0), (2, 1.14, -26, 18), (4, 1.17, 22, -14), (6, 1.10, -14, -10), (9, 1.08, 10, 8), (13, 1.04, -5, 4), (20, 1.0, 0, 0)):
+    v.transform.scale_x, v.transform.scale_y = sx * z, sy * z; v.transform.offset_x, v.transform.offset_y = dx, dy
+    for p_ in ("scale_x", "scale_y", "offset_x", "offset_y"): v.transform.keyframe_insert(p_, frame=JS + df)
+st_ = S.new_sound("stinger", A("assets", "gen", "stinger.wav"), 4, JS); st_.volume = 0.8
 
 # ---------------- audio
 snd = S.new_sound("suara", A("audio", "warung-buka-jam-3-pagi-FINAL-v8-180s.mp3"), 3, 0)

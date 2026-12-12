@@ -110,17 +110,22 @@
   "end": 113
  },
  {
-  "name": "S6d_punggung",
+  "name": "S6d_dimas_tanya",
   "start": 113,
   "end": 116
  },
  {
   "name": "S6e_dua",
   "start": 116,
-  "end": 123
+  "end": 120
  },
  {
   "name": "S6f_dimas_tertahan",
+  "start": 120,
+  "end": 123
+ },
+ {
+  "name": "S6f2_busari",
   "start": 123,
   "end": 126
  },

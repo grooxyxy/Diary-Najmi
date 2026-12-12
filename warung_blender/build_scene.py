@@ -258,9 +258,14 @@ def make_stool(name, loc, yaw=0):
 def make_motor(name, loc):
     g = empty(name, loc)     # depan = -Y lokal; dibuat pendek menyesuaikan proporsi aktor chibi
     parts = []
+    hubs = []
     for y, sfx in ((-0.52, 'd'), (0.52, 'b')):
         parts.append(prim('cyl', f'{name}_ban_{sfx}', M['karet'], (0, y, 0.26), (0, math.pi / 2, 0), r=0.26, d=0.09))
         parts.append(prim('cyl', f'{name}_velg_{sfx}', M['logam'], (0, y, 0.26), (0, math.pi / 2, 0), r=0.15, d=0.10))
+        hub = empty(f'{name}_poros_{sfx}', (0, y, 0.26), g); hubs.append(hub)
+        for k, ang in enumerate((0, 90)):
+            sp = prim('cube', f'{name}_jari_{sfx}{k}', M['hitam'], (0, 0, 0), (rad(ang), 0, 0), scale=(0.112, 0.27, 0.028)); sp.parent = hub
+        tutup = prim('cyl', f'{name}_as_{sfx}', M['logam'], (0, 0, 0), (0, math.pi / 2, 0), r=0.035, d=0.13); tutup.parent = hub
     parts += [prim('cube', name + '_rangka', M['merah'], (0, 0.0, 0.40), scale=(0.18, 0.85, 0.20)),
               prim('cube', name + '_dok', M['hitam'], (0, 0.08, 0.58), scale=(0.26, 0.52, 0.09)),
               prim('cube', name + '_tameng', M['merah'], (0, -0.34, 0.56), (rad(-18), 0, 0), scale=(0.32, 0.10, 0.55)),
@@ -271,8 +276,7 @@ def make_motor(name, loc):
               prim('cube', name + '_knalpot', M['logam'], (0.15, 0.40, 0.26), scale=(0.09, 0.7, 0.09)),
               prim('cube', name + '_spakbor', M['merah'], (0, -0.56, 0.54), scale=(0.16, 0.34, 0.03))]
     for p_ in parts: p_.parent = g
-    wheels = [p_ for p_ in parts if '_ban_' in p_.name or '_velg_' in p_.name]
-    return g, wheels
+    return g, hubs
 
 def make_helmet(name, loc):
     g = empty(name, loc)
@@ -363,11 +367,19 @@ class Actor:
         f0, f1 = F(t0), F(t1)
         seg = ENV[f0:f1 + 1]
         if len(seg) < 3: return
-        lo = sorted(seg)[int(len(seg) * 0.15)]; hi = sorted(seg)[int(len(seg) * 0.92)]
-        for f in range(f0, f1, 3):
-            v = max(seg[f - f0:f - f0 + 3]); o = max(0.0, min(1.0, (v - lo) / max(hi - lo, 6)))
-            s.face(f / FPS, mouth=1.0 + 2.8 * o * gain)
-        s.face(t1, mouth=1.0)
+        lo = sorted(seg)[int(len(seg) * 0.10)]; hi = sorted(seg)[int(len(seg) * 0.90)]
+        def mouth(f, o):
+            P = s.arm.pose.bones['mouth']
+            P.scale = (1 - 0.22 * o, 1, 1 + 3.0 * o * gain); P.keyframe_insert('scale', frame=f)
+        mouth(f0 - 2, 0.0)
+        cur, k = 0.0, 0
+        for f in range(f0, f1, 2):
+            v = sum(seg[f - f0:f - f0 + 2]) / len(seg[f - f0:f - f0 + 2])
+            tgt = max(0.0, min(1.0, (v - lo) / max(hi - lo, 6)))
+            cur += (tgt - cur) * (0.85 if tgt > cur else 0.6)
+            k += 1
+            mouth(f, cur * (1.0 if k % 3 else 0.45))     # variasi suku kata, tidak menganga terus
+        mouth(f1 + 2, 0.0)
     # ---------------- IK tangan
     def _make_ik(s):
         for side, sx in (('L', 1), ('R', -1)):
@@ -420,10 +432,6 @@ class Actor:
                           'spine': (0, 0, 0), 'chest': (0, 0, 0)})
         if end_yaw is not None: s.move(t + 0.5, cur, end_yaw)
         return t
-    def idle_noise(s):
-        for b in ('chest', 'spine'): add_noise(s.arm, f'pose.bones["{b}"].rotation_euler', 0, 0.9, 38)
-        add_noise(s.arm, 'pose.bones["head"].rotation_euler', 1, 1.8, 55); add_noise(s.arm, 'pose.bones["head"].rotation_euler', 0, 1.0, 47)
-        for b in ('upper_arm.L', 'upper_arm.R'): add_noise(s.arm, f'pose.bones["{b}"].rotation_euler', 2, 0.6, 60)
 
 IKPOLE = {'L': -90, 'R': 90}
 dimas = Actor('Dimas', 'dimas.glb', (46, -82.0, 0.21), -90)
@@ -485,9 +493,6 @@ cum = 0.0
 for i, (t, x) in enumerate(MK):
     key_loc(motor, t, (x, -82.0, 0.33))
     motor.rotation_euler = (0, 0, rad(-90)); motor.keyframe_insert('rotation_euler', frame=F(t))
-    if i: cum += (MK[i - 1][1] - x)
-    for w_ in wheels:
-        w_.rotation_euler = (cum / wheel_r, math.pi / 2, 0); w_.keyframe_insert('rotation_euler', frame=F(t))
     # Dimas duduk di motor, kedua tangan di stang
     dm.move(t, (x, -82.0, 0.21), -90)
     dm.pose(t, SEAT)
@@ -495,6 +500,11 @@ for i, (t, x) in enumerate(MK):
     dm.reach('L', [(t, (hxs, -82.0 - 0.25, 1.18), 1.0)]); dm.reach('R', [(t, (hxs, -82.0 + 0.25, 1.18), 1.0)])
     key_loc(helmet, t, (x + 0.02, -82.0, 1.0 + 0.77 + 0.0))
 helmet.location = (46.02, -82.0, 1.78)
+# putaran ban dihitung per frame dari posisi motor -> gulir ke depan, tidak selip
+_fx = [fc for fc in fcurves_of(motor) if fc.data_path == 'location' and fc.array_index == 0][0]
+for f in range(0, F(21.4) + 1):
+    for w_ in wheels:
+        w_.rotation_euler = ((46.0 - _fx.evaluate(f)) / wheel_r, 0, 0); w_.keyframe_insert('rotation_euler', frame=f)
 # helm dilepas 22.2-24.0 (kedua tangan ke kepala, helm turun ke tangan kiri)
 hp = lambda dx, dy, z: (-5.5 + dx, -82.0 + dy, z)
 dm.reach('L', [(21.4, hp(-0.30, -0.25, 1.18), 1.0), (22.6, hp(-0.04, -0.17, 1.55), 1.0), (23.3, hp(-0.04, -0.17, 1.55), 1.0), (24.2, hp(-0.15, -0.28, 1.0), 1.0)])
@@ -519,10 +529,10 @@ dm.pose(t_end + 0.4, {'head': (4, 0, 0), 'neck': (0, 0, 0)})
 
 # ---------- Bu Sari: kembali ke posisi tengah, diam menghadap +X, kepala menunduk
 bs.release('R', 3.2)
-bs.pose(2.9, {'head': (4, 0, 0), 'neck': (0, 0, 0), 'spine': (2, 0, 0)}); bs.pose(4.5, {'head': (24, 0, 0), 'neck': (10, 0, 0), 'spine': (6, 0, 0)})
+bs.pose(2.9, {'head': (4, 0, 0), 'neck': (0, 0, 0), 'spine': (2, 0, 0)}); bs.pose(4.5, {'head': (7, 0, 0), 'neck': (3, 0, 0), 'spine': (2, 0, 0)})
 bs.move(3.0, (-9.2, -82.45, 0.53), 90)
 bs.move(8.0, (-9.2, -82.2, 0.53), 90)
-bs.pose(8.0, {'head': (24, 0, 0), 'neck': (10, 0, 0), 'spine': (6, 0, 0)}); bs.pose(48.0, {'head': (24, 0, 0), 'neck': (10, 0, 0)}); bs.pose(49.2, {'head': (4, 0, 0), 'neck': (0, 0, 0)}); bs.pose(53.6, {'head': (4, 0, 0), 'neck': (0, 0, 0)}); bs.pose(55.0, {'head': (26, 0, 0), 'neck': (10, 0, 0)})
+bs.pose(8.0, {'head': (7, 0, 0), 'neck': (3, 0, 0), 'spine': (2, 0, 0)}); bs.pose(48.0, {'head': (7, 0, 0), 'neck': (3, 0, 0)}); bs.pose(49.2, {'head': (4, 0, 0), 'neck': (0, 0, 0)}); bs.pose(53.6, {'head': (4, 0, 0), 'neck': (0, 0, 0)}); bs.pose(55.0, {'head': (9, 0, 0), 'neck': (3, 0, 0)})
 
 # ---------- S4 50-55 : mengaduk gelas (tangan BS), tanpa wajah
 glassB.location = (-8.88, -82.2, 1.58); glassB.keyframe_insert('location', frame=F(49.9)); vanish(glassB, 49.9, True)
@@ -544,11 +554,11 @@ bs.reach('R', [(104.6, (-9.1, -82.8, 1.35), 1.0), (105.3, (-9.0, -82.75, 1.55), 
                (107.5, (-9.05, -82.7, 1.45), 1.0), (108.6, (-9.1, -82.6, 1.3), 0.0)])
 for t_, p_ in [(104.9, (-9.0, -82.8, 1.64)), (105.3, (-8.98, -82.77, 1.64)), (106.4, CUPA), (106.7, CUPA), (108.0, CUPA)]:
     cupA.location = p_; cupA.keyframe_insert('location', frame=F(t_))
-bs.move(107.0, (bsx, -82.45, 0.53), 90); bs.move(108.1, (bsx, -81.8, 0.53), 90)
-vanish(glassB, 108.3, True)
-GL = (-8.85, -81.95, 1.58)
-bs.reach('L', [(108.2, (-9.05, -81.9, 1.4), 1.0), (108.9, (-9.0, -81.92, 1.55), 1.0), (109.8, (GL[0], GL[1], GL[2] + 0.07), 1.0), (110.1, (GL[0], GL[1], GL[2] + 0.07), 1.0), (111.0, (-9.1, -81.9, 1.4), 1.0), (112.0, (-9.1, -81.9, 1.2), 0.0)])
-for t_, p_ in [(108.3, (-9.03, -81.92, 1.64)), (108.9, (-9.0, -81.93, 1.64)), (109.8, GL), (110.1, GL)]:
+bs.move(107.0, (bsx, -82.45, 0.53), 90); bs.move(108.1, (bsx, -82.4, 0.53), 90)
+vanish(glassB, 108.0, True)
+GL = (-8.85, -82.18, 1.58)
+bs.reach('L', [(108.0, (-9.05, -82.15, 1.4), 1.0), (108.4, (-9.0, -82.16, 1.58), 1.0), (109.1, (GL[0], GL[1], GL[2] + 0.07), 1.0), (110.1, (GL[0], GL[1], GL[2] + 0.07), 1.0), (111.0, (-9.1, -82.1, 1.4), 1.0), (112.0, (-9.1, -82.1, 1.2), 0.0)])
+for t_, p_ in [(108.0, (-9.0, -82.17, 1.62)), (108.4, (-8.96, -82.17, 1.64)), (109.1, GL), (110.1, GL)]:
     glassB.location = p_; glassB.keyframe_insert('location', frame=F(t_))
 # kursi bergeser 127-129.6, gelas/cangkir bergetar
 stool.location = (-7.95, -82.6, 0.33); stool.keyframe_insert('location', frame=F(126.9)); stool.rotation_euler = (0, 0, 0); stool.keyframe_insert('rotation_euler', frame=F(126.9))
@@ -563,6 +573,18 @@ for ln in TIM['dialogue']:
     a_ = {'dimas': dimas, 'busari': busari, 'ibu': ibu}[ln['key']]
     a_.speak(ln['start'], ln['end'])
     a_.pose(ln['start'] - 0.05, {'chest': (0, 0, 0)}); a_.pose(ln['start'] + 0.25, {'chest': (3.5, 0, 0)}); a_.pose(ln['end'], {'chest': (0, 0, 0)})
+def angguk(a_, t0, t1):
+    f0, f1 = F(t0), F(t1)
+    fx = [fc for fc in fcurves_of(a_.arm) if fc.data_path == 'pose.bones["head"].rotation_euler' and fc.array_index == 0]
+    if not fx: return
+    f = f0 + 6
+    while f < f1 - 8:
+        pk = max(range(f, min(f + 14, f1 - 6)), key=lambda i: ENV[i])
+        base = [fx[0].evaluate(pk + d) for d in (-5, 0, 6)]
+        for d, v, add in zip((-5, 0, 6), base, (0, rad(3.2), 0)):
+            fx[0].keyframe_points.insert(pk + d, v + add)
+        f = pk + 16
+ANGGUK = angguk
 # Dimas: ekspresi & arah pandang
 dm.face(55.7, brow=0.8); dm.face(59.0, brow=0.0)
 dm.pose(58.9, {'spine': (0, 0, 0)}); dm.pose(59.4, {'spine': (-9, 0, 0)}); dm.pose(64.0, {'spine': (-9, 0, 0)}); dm.pose(66.0, {'spine': (0, 0, 0)})
@@ -575,18 +597,40 @@ dm.face(113.0, brow=0.7); dm.face(120.0, brow=1.0, eyes=1.1)
 dm.pose(126.8, {'head': (4, 0, 0), 'neck': (0, 0, 0)}); dm.pose(128.2, {'head': (16, 52, 0), 'neck': (6, 20, 0)}); dm.pose(131.5, {'head': (16, 52, 0), 'neck': (6, 20, 0)})
 dm.pose(132.5, {'head': (4, 0, 0), 'neck': (0, 0, 0)})
 dm.face(139.0, brow=1.0, eyes=1.2)
-bs.pose(103.0, {'head': (26, 0, 0), 'neck': (10, 0, 0)}); bs.pose(104.4, {'head': (4, 0, 0), 'neck': (0, 0, 0)}); bs.pose(110.5, {'head': (4, 0, 0), 'neck': (0, 0, 0)}); bs.pose(112.5, {'head': (30, 0, 0), 'neck': (10, 0, 0)}); bs.pose(120.0, {'head': (30, 0, 0)}); bs.pose(124.0, {'head': (38, 0, 0)}); bs.pose(134.0, {'head': (32, 0, 0)})
+bs.pose(103.0, {'head': (9, 0, 0), 'neck': (3, 0, 0)}); bs.pose(104.4, {'head': (4, 0, 0), 'neck': (0, 0, 0)}); bs.pose(110.5, {'head': (4, 0, 0), 'neck': (0, 0, 0)}); bs.pose(112.5, {'head': (10, 0, 0), 'neck': (3, 0, 0)}); bs.pose(120.0, {'head': (10, 0, 0)}); bs.pose(124.0, {'head': (14, 0, 0)}); bs.pose(134.0, {'head': (6, 0, 0)})
 
 # ---------- S7: Dimas pergi, Bu Sari lenyap, hantu muncul, lari
 dm.pose(134.2, {'head': (4, 0, 0), 'neck': (0, 0, 0)})
 t_go = dm.walk(135.2, [(-7.95, -84.35)], speed=1.15, end_yaw=0)
 print("Dimas di ujung lorong", round(t_go, 2))
 bs.show(139.0, False)
-hantu.show(139.0, True, 1.35)
-hantu.move(138.99, (-7.75, -83.0, 1.45), 0); hantu.move(141.5, (-7.84, -83.75, 1.3), 0)
-hantu.pose(139.0, {'head': (0, 0, 0), 'upper_arm.L': (0, 0, 8), 'upper_arm.R': (0, 0, -8)}); hantu.pose(141.5, {'upper_arm.L': (-25, 0, 8), 'upper_arm.R': (-25, 0, -8)})
-hantu.face(139.0, mouth=3.2)
-hantu.show(143.2, False, 1.35)
+HS = 1.2
+hantu.show(139.0, True, HS)
+GZ = 0.20
+for t_, y_, z_ in ((138.97, -82.75, GZ), (139.0, -82.75, GZ), (139.2, -83.42, GZ), (139.33, -83.36, GZ), (139.9, -83.55, GZ), (139.97, -83.5, GZ),
+                   (140.0, -82.9, 0.33), (142.5, -83.3, 0.33)):
+    hantu.move(t_, (-7.95, y_, z_), 0)
+hantu.pose(139.0, {'head': (0, 0, 0), 'neck': (0, 0, 0), 'upper_arm.L': (-55, 0, 14), 'upper_arm.R': (-55, 0, -14), 'forearm.L': (-35, 0, 0), 'forearm.R': (-35, 0, 0)})
+hantu.pose(139.2, {'head': (-8, 0, 14), 'upper_arm.L': (-80, 0, 18), 'upper_arm.R': (-80, 0, -18)})
+hantu.pose(139.9, {'head': (-4, 0, -6)})
+hantu.pose(140.0, {'head': (0, 0, 0), 'upper_arm.L': (-25, 0, 8), 'upper_arm.R': (-25, 0, -8), 'forearm.L': (0, 0, 0), 'forearm.R': (0, 0, 0)})
+hantu.face(139.0, mouth=2.0, eyes=1.2); hantu.face(139.2, mouth=3.6, eyes=1.5); hantu.face(140.0, mouth=3.0, eyes=1.2)
+hantu.show(143.2, False, HS)
+for o_ in hantu.meshes:
+    if 'Mata' in o_.name or 'Iris' in o_.name or 'Pupil' in o_.name:
+        for sl in o_.material_slots:
+            if sl.material and ('Iris' in o_.name or 'Pupil' in o_.name):
+                m_ = sl.material.copy(); sl.material = m_
+                b_ = m_.node_tree.nodes.get('Principled BSDF')
+                if b_: b_.inputs['Emission Color'].default_value = (1.0, 0.02, 0.01, 1); b_.inputs['Emission Strength'].default_value = 9
+# Dimas disembunyikan selama POV
+dm.arm.scale = (1, 1, 1); dm.arm.keyframe_insert('scale', frame=F(139.0) - 1)
+dm.arm.scale = (0.0001,) * 3; dm.arm.keyframe_insert('scale', frame=F(139.0))
+dm.arm.keyframe_insert('scale', frame=F(139.97) - 1)
+dm.arm.scale = (1, 1, 1); dm.arm.keyframe_insert('scale', frame=F(139.97))
+for fc in fcurves_of(dm.arm):
+    if fc.data_path == 'scale':
+        for k in fc.keyframe_points: k.interpolation = 'CONSTANT'
 dm.pose(139.0, {'spine': (-10, 0, 0)}); dm.pose(139.5, {'spine': (-14, 0, 0)})
 dm.move(139.9, (-7.95, -84.35, 0.33), 0)
 dm.move(140.5, (-7.95, -84.35, 0.33), 180)        # menoleh ke hantu, panik
@@ -600,7 +644,11 @@ def key_energy(light_obj, pts):
 if L_g1: key_energy(L_g1, [(126.0, 0), (128.0, 120), (138.9, 120), (139.0, 1100), (139.3, 220), (146.3, 220), (146.4, 0)])
 if L_g2: key_energy(L_g2, [(126.0, 0), (128.0, 90), (138.9, 90), (139.0, 700), (139.3, 140), (146.3, 140), (146.4, 0)])
 GH = light('Hantu_Wajah', 'POINT', (-7.85, -84.0, 2.3), 0, (0.55, 0.9, 0.95), size=0.2)
-key_energy(GH, [(138.9, 0), (139.0, 260), (139.3, 80), (143.1, 80), (143.2, 0)])
+key_energy(GH, [(138.9, 0), (139.96, 0), (140.0, 80), (143.1, 80), (143.2, 0)])
+# lampu khusus wajah hantu: dingin dari depan-bawah + merah dari samping
+for nm_, loc_, col_, e_ in (('JS_Dingin', (-7.75, -84.3, 1.35), (0.6, 0.85, 1.0), 26), ('JS_Merah', (-8.65, -83.7, 2.1), (1.0, 0.04, 0.02), 34)):
+    l_ = light(nm_, 'POINT', loc_, 0, col_, size=0.08)
+    key_energy(l_, [(138.97, 0), (139.0, e_), (139.95, e_), (140.0, 0)])
 key_energy(WALL_SPOT, [(74.0, 0), (75.0, 300), (104.0, 300), (105.5, 0)])
 for L_ in (L_in, L_t0, L_t1, BOUNCE1, BOUNCE2):
     if not L_: continue
@@ -618,6 +666,10 @@ for m_ in BULBS:
         v = b_.inputs['Emission Strength'].default_value
         for t_, f_ in ((146.2, 1.0), (146.34, 0.0), (TOTAL / FPS, 0.0)):
             b_.inputs['Emission Strength'].default_value = v * f_; b_.inputs['Emission Strength'].keyframe_insert('default_value', frame=F(t_))
+for L_ in (L_in, L_t0, L_t1, BOUNCE1, BOUNCE2):
+    if L_:
+        b_ = 90.0 if L_ is BOUNCE1 else 38.0 if L_ is BOUNCE2 else (380.0 if L_ is L_in else 260.0)
+        key_energy(L_, [(138.97, b_), (139.0, b_ * 0.08), (139.95, b_ * 0.08), (140.0, b_)])
 # motor lampu depan & helm: padam setelah motor berhenti
 key_energy(mhl, [(19.0, 650), (21.5, 650), (21.9, 0), (TOTAL / FPS, 0)])
 M['lampu_motor'].node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value = 40
@@ -654,67 +706,167 @@ for t_, p_ in [(165.1, (-0.5, -0.97, Z0 + 0.84)), (165.3, (-0.46, -0.97, Z0 + 0.
 struk.rotation_euler = (0, 0, 0)
 for a_ in (dimas, busari, ibu, hantu):
     a_.blinks(0, 180)
-    a_.idle_noise()
 hs += [bulbR]
 
+for ln in TIM['dialogue']:
+    ANGGUK({'dimas': dimas, 'busari': busari, 'ibu': ibu}[ln['key']], ln['start'], ln['end'])
 # ------------------------------------------------------------------ KAMERA
+# Prinsip: tanpa noise/getar (kecuali hentakan jumpscare), gerak ease-in/out pelan, subjek selalu terbaca.
 CAMS = []
-def cam(name, t0, t1, p0, g0, p1=None, g1=None, lens=35, fstop=2.8, shake=0.0, keys=None):
+def cam(name, t0, t1, keys, lens=35, fstop=2.8, linear=False):
     cd = bpy.data.cameras.new(name); cd.lens = lens; cd.sensor_fit = 'AUTO'; cd.sensor_width = 36; cd.clip_start = 0.05
     cd.dof.use_dof = True; cd.dof.aperture_fstop = fstop
     co = bpy.data.objects.new(name, cd); sc.collection.objects.link(co)
     tg = empty(name + '_T'); cd.dof.focus_object = tg
     c = co.constraints.new('TRACK_TO'); c.target = tg; c.track_axis = 'TRACK_NEGATIVE_Z'; c.up_axis = 'UP_Y'
-    ks = keys or [(t0, p0, g0), (t1, p1 or p0, g1 or g0)]
-    for t_, p_, g_ in ks:
+    for t_, p_, g_ in keys:
         co.location = p_; co.keyframe_insert('location', frame=F(t_)); tg.location = g_; tg.keyframe_insert('location', frame=F(t_))
-    if shake:
-        add_noise(co, 'location', None, shake, 7, 2)
+    if linear:
+        for o_ in (co, tg):
+            for fc in fcurves_of(o_):
+                for k in fc.keyframe_points: k.interpolation = 'LINEAR'
     m = sc.timeline_markers.new(name, frame=F(t0)); m.camera = co
     CAMS.append((name, t0, t1)); return co
 
-D = (-7.95, -82.0, 1.86)      # kepala Dimas di meja
-cam('S1_cangkir', 0, 3, (-7.9, -81.9, 2.1), (-8.86, -82.62, 1.60), (-7.95, -82.0, 2.08), (-8.86, -82.62, 1.60), lens=100, fstop=2.2)
-cam('S2a_motor_datang', 3, 20.5, (-8.4, -86.2, 1.2), (24, -82.4, 1.0), (-8.4, -86.0, 1.2), (-4.5, -82.2, 1.0), lens=28, shake=0.004,
-    keys=[(3, (-8.4, -86.2, 1.2), (24, -82.4, 1.0)), (9, (-8.4, -86.2, 1.2), (12, -82.3, 1.0)), (15, (-8.4, -86.1, 1.2), (2, -82.2, 1.0)), (20.5, (-8.4, -86.0, 1.2), (-4.5, -82.2, 1.0))])
-cam('S2b_berhenti', 20.5, 27, (0.8, -86.4, 1.45), (-6, -82.3, 1.3), (-2.2, -85.2, 1.4), (-8.4, -82.3, 1.8), lens=30)
-cam('S3a_masuk', 27, 30, (-4.6, -84.9, 1.8), (-8.2, -83.6, 1.7), (-6.2, -83.9, 1.75), (-8.6, -82.2, 1.8), lens=32)
-cam('S3b_dimas', 30, 32, (-10.4, -81.15, 1.95), D, (-10.3, -81.2, 1.95), D, lens=65, fstop=2.0)
-cam('S3c_busari_punggung', 32, 35, (-11.2, -81.2, 1.75), (-8.7, -82.1, 1.85), (-10.9, -81.4, 1.78), (-8.7, -82.1, 1.85), lens=38, fstop=2.2)
-cam('S3d_dimas', 35, 38, (-10.2, -80.9, 2.0), D, (-9.9, -81.0, 2.0), D, lens=75, fstop=2.0)
-cam('S3e_dua', 38, 50, (-11.6, -83.8, 1.7), (-8.6, -82.0, 1.8), (-11.0, -83.0, 1.75), (-8.5, -82.0, 1.8), lens=30)
-cam('S4a_aduk', 50, 53, (-9.9, -79.9, 1.9), (-8.88, -82.2, 1.64), (-9.85, -80.0, 1.88), (-8.88, -82.2, 1.64), lens=60, fstop=2.4)
-cam('S4b_punggung', 53, 56, (-10.9, -81.5, 1.8), (-8.2, -82.0, 1.9), (-10.8, -81.5, 1.8), (-8.2, -82.0, 1.9), lens=45)
-cam('S4c_dimas_curiga', 56, 59, (-10.3, -81.2, 2.0), D, (-10.1, -81.2, 2.0), D, lens=85, fstop=2.0)
-cam('S4d_sanggul', 59, 62, (-11.4, -80.8, 1.95), (-9.0, -82.2, 1.95), (-11.2, -80.9, 1.95), (-9.0, -82.2, 1.95), lens=48, fstop=2.4)
-cam('S4e_dimas_cemas', 62, 65, (-10.0, -83.3, 1.95), D, (-9.9, -83.0, 1.95), D, lens=85, fstop=2.0)
-cam('S4f_dorong', 65, 75, (-12.0, -84.0, 1.8), (-8.0, -82.0, 1.9), (-11.2, -83.2, 1.8), (-8.0, -82.0, 1.9), lens=32)
-cam('S5a_dinding', 75, 83, (-10.6, -82.9, 2.2), (-10.8, -84.88, 2.3), (-10.8, -83.5, 2.25), (-10.8, -84.88, 2.3), lens=38, fstop=2.4)
-cam('S5b_foto', 83, 86, (-11.12, -83.8, 2.3), (-11.16, -84.88, 2.28), (-11.12, -83.6, 2.3), (-11.16, -84.88, 2.28), lens=50, fstop=2.4)
-cam('S5c_dimas', 86, 89, (-9.9, -83.6, 2.0), D, (-9.8, -83.3, 2.0), D, lens=85, fstop=2.0)
-cam('S5d_koran', 89, 99, (-10.2, -83.7, 2.3), (-10.42, -84.88, 2.28), (-10.4, -83.35, 2.27), (-10.42, -84.88, 2.28), lens=50, fstop=3.2)
-cam('S5e_tahan', 99, 105, (-11.3, -81.0, 1.85), (-8.2, -82.0, 1.9), (-11.2, -81.1, 1.85), (-8.2, -82.0, 1.9), lens=50)
-cam('S6a_cangkir', 105, 108, (-7.7, -83.5, 2.2), (-8.85, -82.6, 1.6), (-7.75, -83.4, 2.18), (-8.85, -82.6, 1.6), lens=90, fstop=2.2)
-cam('S6b_gelas', 108, 110, (-7.4, -81.4, 2.3), (-8.85, -81.95, 1.6), (-7.45, -81.45, 2.28), (-8.85, -81.95, 1.6), lens=90, fstop=2.2)
-cam('S6c_dimas', 110, 113, (-10.2, -81.3, 2.0), D, (-10.0, -81.3, 2.0), D, lens=85, fstop=2.0)
-cam('S6d_punggung', 113, 116, (-10.8, -81.2, 1.85), D, (-10.7, -81.3, 1.85), D, lens=55, fstop=2.2)
-cam('S6e_dua', 116, 123, (-12.0, -83.6, 1.75), (-8.5, -82.0, 1.8), (-11.0, -82.9, 1.78), (-8.5, -82.0, 1.8), lens=28)
-cam('S6f_dimas_tertahan', 123, 126, (-10.0, -81.5, 2.0), D, (-9.8, -81.5, 2.0), D, lens=85, fstop=2.0)
-cam('S6g_kursi', 126, 130, (-6.2, -84.6, 1.9), (-8.0, -82.7, 0.8), lens=40, fstop=3.2)
-cam('S7a_dimas_diam', 130, 132, (-10.2, -81.2, 1.95), D, lens=85, fstop=2.0)
-cam('S7b_busari', 132, 135, (-10.7, -81.3, 1.9), (-9.2, -82.2, 2.0), (-10.6, -81.4, 1.9), (-9.2, -82.2, 2.0), lens=60, fstop=2.2)
-cam('S7c_lorong', 135, 139, (-8.2, -87.3, 1.65), (-7.9, -82.8, 1.75), lens=35, fstop=3.5)
-cam('S7d_jumpscare', 139, 140, (-8.0, -87.3, 1.65), (-7.95, -83.0, 1.6), lens=35, fstop=3.5, shake=0.0,
-    keys=[(139.0, (-8.2, -87.3, 1.65), (-7.9, -83.0, 1.75)), (139.07, (-8.05, -87.6, 1.72), (-7.85, -83.2, 1.7)), (139.35, (-8.2, -86.7, 1.62), (-7.9, -83.2, 1.8)), (140.0, (-8.2, -86.5, 1.62), (-7.9, -83.4, 1.8))])
-cam('S7e_panik', 140, 143, (-7.4, -87.8, 1.3), (-7.0, -84.8, 1.1), (-5.0, -87.6, 1.3), (-2.5, -85.6, 1.1), lens=28, shake=0.03)
-cam('S7f_lari_keluar', 143, 148, (-2.0, -88.8, 1.4), (-6.5, -83.0, 1.7), (-1.8, -88.6, 1.4), (3.0, -85.6, 1.2), lens=26, shake=0.01)
-cam('S8a_terengah', 148, 151, (-2.6, -3.2, Z0 + 1.4), (-0.55, -0.8, Z0 + 1.35), (-2.3, -3.0, Z0 + 1.4), (-0.55, -0.8, Z0 + 1.35), lens=38, fstop=2.4)
-cam('S8b_ibu_datang', 151, 154, (0.0, -3.7, Z0 + 1.4), (0.3, -0.8, Z0 + 1.2), (0.1, -3.5, Z0 + 1.4), (0.3, -0.8, Z0 + 1.2), lens=30, fstop=3.2)
-cam('S8c_dimas', 154, 157, (-0.15, -2.2, Z0 + 1.5), (-0.55, -0.8, Z0 + 1.48), (-0.2, -2.0, Z0 + 1.5), (-0.55, -0.8, Z0 + 1.48), lens=85, fstop=2.0)
-cam('S8d_ibu', 157, 163, (0.4, -2.2, Z0 + 1.3), (1.25, -0.8, Z0 + 1.25), (0.55, -2.0, Z0 + 1.3), (1.25, -0.8, Z0 + 1.22), lens=85, fstop=2.0)
-cam('S8e_struk_keluar', 163, 171, (-0.1, -2.0, Z0 + 1.35), (-0.15, -0.85, Z0 + 0.9), (0.0, -1.8, Z0 + 1.3), (0.05, -0.85, Z0 + 0.85), lens=50, fstop=3.2)
-cam('S8f_ibu_bisik', 171, 174, (0.6, -2.1, Z0 + 1.3), (1.25, -0.8, Z0 + 1.22), (0.75, -1.9, Z0 + 1.3), (1.25, -0.8, Z0 + 1.2), lens=110, fstop=2.0)
-cam('S8g_tulisan', 174, 180, (0.22, -1.0, Z0 + 1.95), (0.22, -0.8, Z0 + 0.77), (0.22, -0.92, Z0 + 1.5), (0.22, -0.8, Z0 + 0.77), lens=55, fstop=5.6)
+def move(name, t0, t1, p0, g0, p1=None, g1=None, lens=35, fstop=2.8, push=0.06):
+    """satu gerakan halus; tanpa p1 = dorong masuk pelan."""
+    p0, g0 = Vector(p0), Vector(g0)
+    g1 = Vector(g1) if g1 else g0
+    p1 = Vector(p1) if p1 else p0.lerp(g0, push)
+    return cam(name, t0, t1, [(t0, p0, g0), (t1 - 1 / FPS, p1, g1)], lens, fstop)
+
+def kepala(a_, t):
+    sc.frame_set(F(t)); bpy.context.view_layer.update()
+    h = a_.arm.matrix_world @ a_.arm.pose.bones['head'].head
+    return h + Vector((0, 0, 0.19))
+
+def terhalang(pos, pts, own):
+    dg = bpy.context.evaluated_depsgraph_get(); n = 0
+    for p in pts:
+        d = p - pos
+        hit, loc, nor, idx, ob, mx = sc.ray_cast(dg, pos, d.normalized(), distance=d.length - 0.05)
+        if hit and ob.name not in own: n += 1
+    return n
+
+def wajah(name, t0, t1, a_, lens=60, isi=0.34, fstop=2.2, sudut=(28, -28, 42, -42, 15, -15, 60, -60, 0), naik=0.12):
+    """close-up otomatis: coba beberapa sudut di depan wajah, pilih yang tidak terhalang."""
+    vol.hide_viewport = True
+    h = kepala(a_, (t0 + t1) / 2)
+    yaw = a_.arm.rotation_euler.z
+    d = 0.58 * lens / (36 * isi)
+    own = {o.name for o in a_.arm.children_recursive}
+    tgt = h + Vector((0, 0, -0.10))           # kepala sedikit di atas tengah -> ruang untuk caption
+    best = None
+    for ang in sudut:
+        th = yaw + rad(ang)
+        fw = Vector((math.sin(th), -math.cos(th), 0)); side = Vector((-fw.y, fw.x, 0))
+        pos = h + fw * d + Vector((0, 0, naik))
+        pts = [h, h + side * 0.2, h - side * 0.2, h + Vector((0, 0, 0.2)), h - Vector((0, 0, 0.22)), h - Vector((0, 0, 0.45))]
+        n = terhalang(pos, pts, own)
+        if best is None or n < best[0]: best = (n, ang, pos)
+        if n == 0: break
+    vol.hide_viewport = False
+    print('kamera', name, 'sudut', best[1], 'terhalang', best[0])
+    return move(name, t0, t1, best[2], tgt, lens=lens, fstop=fstop, push=0.05)
+
+def makro(name, t0, t1, titik, awalan, isi=0.42, az_list=range(0, 360, 10)):
+    """close-up gelas/cangkir: pilih sudut yang tidak terhalang dan tidak menampakkan wajah penjual."""
+    sc.frame_set(F(t1 - 0.4)); bpy.context.view_layer.update()
+    wjh = busari.arm.matrix_world @ busari.arm.pose.bones['head'].head + Vector((0, 0, 0.19))
+    tgt = Vector(titik); vol.hide_viewport = True; dg = bpy.context.evaluated_depsgraph_get(); best = None
+    lens = 70; d = isi * lens / 36; hh = 18 / lens; hw = hh * 9 / 16
+    for el in (32, 45, 22, 58):
+        for az in az_list:
+            dr = Vector((math.cos(rad(el)) * math.cos(rad(az)), math.cos(rad(el)) * math.sin(rad(az)), math.sin(rad(el))))
+            pos = tgt + dr * d; f = -dr; r = f.cross(Vector((0, 0, 1))).normalized(); u = r.cross(f)
+            n = 0
+            for off in ((0, 0, 0), (0.05, 0, 0), (-0.05, 0, 0), (0, 0.05, 0), (0, -0.05, 0), (0, 0, 0.06), (0, 0, -0.04)):
+                q = tgt + Vector(off) - pos
+                hit, loc, nor, i_, ob, mx = sc.ray_cast(dg, pos, q.normalized(), distance=q.length - 0.09)
+                if hit and not ob.name.startswith(awalan): n += 1
+            v = wjh - pos; z = v.dot(f); muka = 0.0
+            if z > 0.05:
+                muka = max(0.0, min(1.0, (hw + 0.3 / z - abs(v.dot(r) / z)) / (0.3 / z))) * max(0.0, min(1.0, (hh + 0.3 / z - abs(v.dot(u) / z)) / (0.3 / z)))
+            skor = n * 2 + muka * 6 + abs(el - 32) * 0.01
+            if best is None or skor < best[0]: best = (skor, pos, az, el, n, muka)
+    vol.hide_viewport = False
+    print('makro', name, 'az', best[2], 'el', best[3], 'terhalang', best[4], 'wajah', round(best[5], 2))
+    return move(name, t0, t1, best[1], tgt, lens=lens, fstop=3.5, push=0.07)
+
+# ---------- cangkir & gelas: makro dari samping, wajah penjual di luar frame
+makro('S1_cangkir', 0, 3, (-8.85, -82.6, 1.63), 'CupA')
+
+# lampu isi kecil agar gelas cokelat terbaca
+LG_ = light('Isi_Gelas', 'POINT', (-8.5, -81.9, 2.15), 0, (1.0, 0.78, 0.55), size=0.15)
+key_energy(LG_, [(107.97, 0), (108.0, 9), (109.95, 9), (110.0, 0)])
+
+# ---------- motor datang: target mengikuti motor mulus
+ks = []
+for i in range(0, 36):
+    t = 3 + i * 0.5
+    x = _fx.evaluate(F(t))
+    u = (t - 3) / 17.5
+    ks.append((t, Vector((-8.4, -86.2 + 0.35 * u, 1.25)), Vector((x, -82.0, 1.05))))
+cam('S2a_motor_datang', 3, 20.5, ks, lens=40, fstop=3.2, linear=True)
+move('S2b_berhenti', 20.5, 27, (0.6, -86.4, 1.45), (-6.0, -82.3, 1.35), (-1.6, -85.6, 1.45), (-7.4, -82.3, 1.6), lens=32)
+move('S3a_masuk', 27, 30, (-4.6, -84.9, 1.8), (-8.2, -83.4, 1.6), (-5.6, -84.3, 1.8), (-8.4, -82.5, 1.7), lens=30)
+D = (-7.95, -82.0, 1.84)
+move('S3b_dimas', 30, 32, (-10.4, -81.15, 1.95), D, lens=65, fstop=2.0, push=0.04)
+move('S3c_busari_punggung', 32, 35, (-11.2, -81.2, 1.75), (-8.7, -82.1, 1.82), lens=38, fstop=2.2)
+move('S3d_dimas', 35, 38, (-10.2, -80.9, 2.0), D, lens=70, fstop=2.0, push=0.05)
+move('S3e_dua', 38, 50, (-11.9, -80.2, 1.8), (-8.6, -82.1, 1.75), (-11.2, -80.7, 1.82), lens=36)
+makro('S4a_aduk', 50, 53, (-8.88, -82.2, 1.67), ('GlassB', 'Spoon'))
+move('S4b_punggung', 53, 56, (-10.9, -81.5, 1.8), (-8.3, -82.0, 1.82), lens=45, push=0.05)
+move('S4c_dimas_curiga', 56, 59, (-10.3, -81.2, 2.0), D, lens=80, fstop=2.0, push=0.07)
+move('S4d_sanggul', 59, 62, (-11.4, -80.8, 1.95), (-9.0, -82.2, 1.85), lens=45, fstop=2.4, push=0.05)
+wajah('S4e_dimas_cemas', 62, 65, dimas)
+move('S4f_dorong', 65, 75, (-12.0, -84.0, 1.8), (-8.3, -82.0, 1.8), (-11.3, -83.3, 1.8), lens=32)
+move('S5a_dinding', 75, 83, (-10.6, -82.6, 2.2), (-10.8, -84.88, 2.25), (-10.8, -83.0, 2.25), lens=38, fstop=2.8)
+move('S5b_foto', 83, 86, (-11.12, -83.7, 2.3), (-11.16, -84.88, 2.26), lens=50, fstop=2.4)
+wajah('S5c_dimas', 86, 89, dimas)
+move('S5d_koran', 89, 99, (-10.3, -83.55, 2.28), (-10.42, -84.88, 2.26), lens=50, fstop=3.2, push=0.12)
+move('S5e_tahan', 99, 105, (-11.3, -81.0, 1.85), (-8.3, -82.0, 1.82), lens=45, push=0.05)
+makro('S6a_cangkir', 105, 108, (-8.86, -82.63, 1.63), 'CupA', az_list=(240, 250, 230))
+makro('S6b_gelas', 108, 110, (-8.87, -82.18, 1.66), 'GlassB', az_list=(100, 90, 110, 80))
+wajah('S6c_dimas', 110, 113, dimas)
+wajah('S6d_dimas_tanya', 113, 116, dimas, lens=70, isi=0.38)
+move('S6e_dua', 116, 120, (-11.9, -80.3, 1.85), (-8.6, -82.2, 1.72), (-11.4, -80.6, 1.85), lens=38)
+wajah('S6f_dimas_tertahan', 120, 123, dimas, isi=0.36)
+move('S6f2_busari', 123, 126, (-11.3, -83.2, 1.85), (-8.7, -82.0, 1.80), lens=38, fstop=2.4)
+move('S6g_kursi', 126, 130, (-6.2, -84.6, 1.9), (-8.0, -82.6, 1.05), lens=40, fstop=3.2, push=0.0)
+wajah('S7a_dimas_diam', 130, 132, dimas)
+move('S7b_busari', 132, 135, (-11.0, -81.0, 1.85), (-8.7, -82.3, 1.80), lens=42, fstop=2.4)
+move('S7c_lorong', 135, 139, (-8.1, -87.2, 1.65), (-7.95, -84.0, 1.55), lens=40, fstop=3.5, push=0.10)
+# jumpscare: POV, satu hentakan lalu diam gemetar
+jp = Vector((-7.95, -84.35, 1.88)); jg = Vector((-7.95, -83.4, 1.86))
+jk = []
+for i in range(0, 30):
+    t = 139.0 + i / FPS
+    a = 0.035 * max(0.0, 1 - i / 14)
+    off = Vector((random.uniform(-a, a), 0, random.uniform(-a, a)))
+    jk.append((t, jp + off, jg + off * 0.4))
+cam('S7d_jumpscare', 139, 140, jk, lens=30, fstop=2.8, linear=True)
+
+# ---------- lari: kamera mengikuti kepala Dimas per frame (mulus, tidak kehilangan subjek)
+def ikuti(name, t0, t1, pos_fn, lens):
+    ks = []
+    for i in range(int((t1 - t0) * 6) + 1):
+        t = min(t0 + i / 6, t1 - 1 / FPS)
+        h = kepala(dimas, t)
+        ks.append((t, pos_fn(t, h), h + Vector((0, 0, -0.3))))
+    cam(name, t0, t1, ks, lens=lens, fstop=3.5, linear=True)
+ikuti('S7e_panik', 140, 143, lambda t, h: Vector((h.x + 2.7, h.y - 1.0, 1.75)), 34)
+ikuti('S7f_lari_keluar', 143, 148, lambda t, h: Vector((h.x - 2.6, h.y - 2.0, 1.75)), 34)
+
+# ---------- rumah
+move('S8a_terengah', 148, 151, (1.3, -3.6, Z0 + 1.55), (-0.45, -0.8, Z0 + 1.2), lens=38, fstop=2.4)
+move('S8b_ibu_datang', 151, 154, (0.3, -4.4, Z0 + 1.45), (0.35, -0.8, Z0 + 1.15), lens=35, fstop=3.2)
+wajah('S8c_dimas', 154, 157, dimas, lens=55, isi=0.32)
+wajah('S8d_ibu', 157, 163, ibu, lens=55, isi=0.32)
+cam('S8e_struk_keluar', 163, 171, [(163, (0.3, -3.0, Z0 + 1.75), (-0.4, -0.9, Z0 + 1.15)), (165.5, (0.15, -2.75, Z0 + 1.75), (-0.35, -0.9, Z0 + 1.0)),
+                                   (167, (0.05, -2.4, Z0 + 1.65), (-0.16, -0.85, Z0 + 0.84)), (168.3, (0.05, -2.2, Z0 + 1.6), (0.1, -0.82, Z0 + 0.82)), (170.95, (0.1, -2.05, Z0 + 1.55), (0.15, -0.82, Z0 + 0.82))], lens=55, fstop=3.2)
+wajah('S8f_ibu_bisik', 171, 174, ibu, lens=75, isi=0.4)
+move('S8g_tulisan', 174, 180, (0.22, -1.0, Z0 + 1.95), (0.22, -0.8, Z0 + 0.77), (0.22, -0.92, Z0 + 1.5), lens=55, fstop=5.6)
 sc.camera = bpy.data.objects[CAMS[0][0]]
 sc.frame_set(0)
 
@@ -725,49 +877,6 @@ for o_ in bpy.data.objects:
             for k in fc.keyframe_points:
                 if k.interpolation == 'BEZIER': k.handle_left_type = k.handle_right_type = 'AUTO_CLAMPED'
 json.dump([dict(name=n, start=a, end=b) for n, a, b in CAMS], open(A("data", "shots.json"), "w"), indent=1)
-
-# ------------------------------------------------------------------ look v2 (perbaikan lookdev, skill three-d-lookdev)
-# WARUNG_LOOK=v1 (default, tampilan draft pertama) / v2 (perbaikan).
-# v2: key hangat dari arah kamera + rim/bulan lebih kuat, kulit SSS tipis
-# (kulit flat rough 0.65-0.75 tanpa SSS terbaca seperti plastik), hantu
-# tembus pandang + emisi cyan (material hantu di GLB opaque putih polos).
-# Dipakai lewat env WARUNG_LOOK atau argumen --look v2. v1 tetap bisa
-# diulang persis (reproducible) karena default-nya v1.
-LOOK = os.environ.get("WARUNG_LOOK", "v1")
-if "--look" in ARGS: LOOK = ARGS[ARGS.index("--look") + 1]
-if LOOK == "v2":
-    def _is_skin(m):
-        bs = m.node_tree.nodes.get('Principled BSDF') if m.use_nodes else None
-        if not bs: return False
-        r, g, b = bs.inputs['Base Color'].default_value[:3]
-        return 0.6 < r < 0.98 and 0.28 < g < 0.62 and 0.12 < b < 0.42 and r > g > b
-    for a_ in (dimas, busari, ibu):
-        for o_ in a_.meshes:
-            for m_ in o_.data.materials:
-                if m_ and _is_skin(m_):
-                    bs = m_.node_tree.nodes['Principled BSDF']
-                    bs.inputs['Roughness'].default_value = 0.5
-                    try:
-                        bs.inputs['Subsurface Weight'].default_value = 0.18
-                        # Blender 5.3: tint SSS ikut Base Color (tidak ada input 'Subsurface Color' lagi)
-                        bs.inputs['Subsurface Radius'].default_value = (0.5, 0.22, 0.12)
-                    except Exception as e: print("sss warn", e)
-    for o_ in hantu.meshes:
-        for m_ in o_.data.materials:
-            if m_ and m_.use_nodes:
-                bs = m_.node_tree.nodes.get('Principled BSDF')
-                if bs:
-                    bs.inputs['Alpha'].default_value = 0.55
-                    bs.inputs['Emission Color'].default_value = (0.55, 0.9, 0.95, 1)
-                    bs.inputs['Emission Strength'].default_value = 0.35
-                m_.blend_method = 'BLEND'
-                try: m_.shadow_method = 'NONE'
-                except Exception: pass
-    KEY_T = empty('Key_T', (-9.5, -82.0, 1.6))
-    KEY = light('Key_Wajah', 'AREA', (-9.0, -78.5, 2.8), 60, (1.0, 0.85, 0.65), size=2.5, target=KEY_T)
-    RIM.data.energy = 850
-    MOON.data.energy = 0.75
-    print("LOOK v2 aktif")
 
 # ------------------------------------------------------------------ simpan / still uji
 bpy.ops.file.pack_all()
