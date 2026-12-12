@@ -1,0 +1,83 @@
+name: Render Pukul Tiga Desa Mawar (Blender)
+on:
+  workflow_dispatch:
+    inputs:
+      size:
+        description: Ukuran render
+        type: choice
+        options: [720x1280, 360x640]
+        default: 720x1280
+  push:
+    paths:
+      - 'pukul_tiga_desa_mawar_0_9mh0/**'
+      - '.github/workflows/render-pukul-tiga-desa-mawar.yml'
+
+# Animasi BLENDER (bukan three.js seperti Warung Jam 3).
+# Tiap chunk menjalankan Blender 5.3 headless + EEVEE (CPU, tanpa GPU) lewat
+# build_scene.py: import 7 GLB dari assets/, staging 2 shot, render PNG,
+# lalu ffmpeg jadi mp4 per chunk. Job gabung menyambung 4 chunk jadi 1 video.
+#
+# CATATAN WAKTU (diukur lokal 12 Des 2026, VM 4 CPU tanpa GPU):
+# frame pertama 360x640 ~5,5 menit (compile shader + import scene 1.4k objek);
+# frame berikutnya dalam proses yang sama JAUH lebih cepat. Di runner GitHub
+# (2-4 CPU) 36 frame/chunk diperkirakan 30-90 menit. Kalau chunk timeout,
+# kecilkan matrix (tambah chunk) atau turunkan ukuran ke 360x640.
+# JANGAN naikkan ke 1080x1920 sebelum 720x1280 hijau — EEVEE CPU di 1080p
+# bisa 4x lebih lambat per frame.
+#
+# Showcase v1 = 6 detik, 144 frame, 24 fps, 720x1280:
+#   shot A frame 1-72   : dolly-in Gapura Desa Mawar (malam, pukul 03.00)
+#   shot B frame 73-144 : push-in Warung Bu Sari + 6 karakter, hantu melayang
+# Bukan film cerita penuh: GLB tidak berisi animasi, naskah, durasi, atau
+# audio (lihat README.md di folder proyek). Untuk film penuh, ubah
+# build_scene.py (shot + durasi) — workflow ini tidak perlu diubah.
+
+defaults:
+  run:
+    working-directory: pukul_tiga_desa_mawar_0_9mh0
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      matrix:
+        chunk: [0, 1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install ffmpeg + Xvfb
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg xvfb libgl1 libegl1
+      - name: Download Blender 5.3.0
+        run: |
+          (curl -fL -o blender.tar.xz https://download.blender.org/release/Blender5.3/blender-5.3.0-linux-x64.tar.xz \
+           || curl -fL -o blender.tar.xz https://mirrors.ocf.berkeley.edu/blender/release/Blender5.3/blender-5.3.0-linux-x64.tar.xz)
+          tar -xf blender.tar.xz
+          ./blender-5.3.0-linux-x64/blender --version
+      - name: Render chunk
+        run: |
+          START=$(( ${{ matrix.chunk }} * 36 + 1 ))
+          END=$(( (${{ matrix.chunk }} + 1) * 36 ))
+          xvfb-run -a ./blender-5.3.0-linux-x64/blender -b --python build_scene.py -- \
+            --start $START --end $END --size ${{ inputs.size || '720x1280' }} --out frames/chunk${{ matrix.chunk }}
+          ffmpeg -y -framerate 24 -i frames/chunk${{ matrix.chunk }}/frame_%04d.png \
+            -c:v libx264 -pix_fmt yuv420p chunk${{ matrix.chunk }}.mp4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chunk-${{ matrix.chunk }}
+          path: pukul_tiga_desa_mawar_0_9mh0/chunk${{ matrix.chunk }}.mp4
+          if-no-files-found: error
+
+  gabung:
+    needs: render
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { pattern: chunk-*, path: pukul_tiga_desa_mawar_0_9mh0/parts, merge-multiple: true }
+      - run: command -v ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
+      - run: bash gabung.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pukul-tiga-desa-mawar-final
+          path: pukul_tiga_desa_mawar_0_9mh0/pukul-tiga-desa-mawar.mp4
