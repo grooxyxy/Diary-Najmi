@@ -1,0 +1,197 @@
+[
+ {
+  "name": "S1_cangkir",
+  "start": 0,
+  "end": 3
+ },
+ {
+  "name": "S2a_motor_datang",
+  "start": 3,
+  "end": 20.5
+ },
+ {
+  "name": "S2b_berhenti",
+  "start": 20.5,
+  "end": 27
+ },
+ {
+  "name": "S3a_masuk",
+  "start": 27,
+  "end": 30
+ },
+ {
+  "name": "S3b_dimas",
+  "start": 30,
+  "end": 32
+ },
+ {
+  "name": "S3c_busari_punggung",
+  "start": 32,
+  "end": 35
+ },
+ {
+  "name": "S3d_dimas",
+  "start": 35,
+  "end": 38
+ },
+ {
+  "name": "S3e_dua",
+  "start": 38,
+  "end": 50
+ },
+ {
+  "name": "S4a_aduk",
+  "start": 50,
+  "end": 53
+ },
+ {
+  "name": "S4b_punggung",
+  "start": 53,
+  "end": 56
+ },
+ {
+  "name": "S4c_dimas_curiga",
+  "start": 56,
+  "end": 59
+ },
+ {
+  "name": "S4d_sanggul",
+  "start": 59,
+  "end": 62
+ },
+ {
+  "name": "S4e_dimas_cemas",
+  "start": 62,
+  "end": 65
+ },
+ {
+  "name": "S4f_dorong",
+  "start": 65,
+  "end": 75
+ },
+ {
+  "name": "S5a_dinding",
+  "start": 75,
+  "end": 83
+ },
+ {
+  "name": "S5b_foto",
+  "start": 83,
+  "end": 86
+ },
+ {
+  "name": "S5c_dimas",
+  "start": 86,
+  "end": 89
+ },
+ {
+  "name": "S5d_koran",
+  "start": 89,
+  "end": 99
+ },
+ {
+  "name": "S5e_tahan",
+  "start": 99,
+  "end": 105
+ },
+ {
+  "name": "S6a_cangkir",
+  "start": 105,
+  "end": 108
+ },
+ {
+  "name": "S6b_gelas",
+  "start": 108,
+  "end": 110
+ },
+ {
+  "name": "S6c_dimas",
+  "start": 110,
+  "end": 113
+ },
+ {
+  "name": "S6d_punggung",
+  "start": 113,
+  "end": 116
+ },
+ {
+  "name": "S6e_dua",
+  "start": 116,
+  "end": 123
+ },
+ {
+  "name": "S6f_dimas_tertahan",
+  "start": 123,
+  "end": 126
+ },
+ {
+  "name": "S6g_kursi",
+  "start": 126,
+  "end": 130
+ },
+ {
+  "name": "S7a_dimas_diam",
+  "start": 130,
+  "end": 132
+ },
+ {
+  "name": "S7b_busari",
+  "start": 132,
+  "end": 135
+ },
+ {
+  "name": "S7c_lorong",
+  "start": 135,
+  "end": 139
+ },
+ {
+  "name": "S7d_jumpscare",
+  "start": 139,
+  "end": 140
+ },
+ {
+  "name": "S7e_panik",
+  "start": 140,
+  "end": 143
+ },
+ {
+  "name": "S7f_lari_keluar",
+  "start": 143,
+  "end": 148
+ },
+ {
+  "name": "S8a_terengah",
+  "start": 148,
+  "end": 151
+ },
+ {
+  "name": "S8b_ibu_datang",
+  "start": 151,
+  "end": 154
+ },
+ {
+  "name": "S8c_dimas",
+  "start": 154,
+  "end": 157
+ },
+ {
+  "name": "S8d_ibu",
+  "start": 157,
+  "end": 163
+ },
+ {
+  "name": "S8e_struk_keluar",
+  "start": 163,
+  "end": 171
+ },
+ {
+  "name": "S8f_ibu_bisik",
+  "start": 171,
+  "end": 174
+ },
+ {
+  "name": "S8g_tulisan",
+  "start": 174,
+  "end": 180
+ }
+]

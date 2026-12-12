@@ -1,0 +1,76 @@
+name: render-warung-blender
+on:
+  workflow_dispatch:
+    inputs:
+      draft:
+        description: "Draft cepat (540x960, 16 sampel)? true/false"
+        default: "true"
+
+# Salinan adaptasi dari warung_blender/.github/workflows/render.yml (file
+# aslinya tetap di folder sebagai dokumentasi). GitHub hanya menjalankan
+# workflow di .github/workflows/ root repo, jadi file ini tinggal di sini
+# dengan semua path diarahkan ke folder warung_blender/.
+# Perbedaan dari aslinya: defaults.run.working-directory: warung_blender,
+# dan path artifact (upload/download) ditulis absolut dari root repo.
+# TIDAK ada trigger push: render 1080x1920 penuh (5400 frame Cycles) terlalu
+# berat untuk jalan otomatis tiap push — jalankan manual dari tab Actions.
+# Draft (default): 540x960, 16 spp, untuk uji pipeline ujung-ke-ujung.
+
+env:
+  WARUNG_RES: ${{ github.event.inputs.draft == 'true' && '540' || '1080' }}
+  WARUNG_SPP: ${{ github.event.inputs.draft == 'true' && '16' || '48' }}
+
+defaults:
+  run:
+    working-directory: warung_blender
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - run: pip install bpy==5.0.1 pillow numpy
+      - run: python build_scene.py --out warung.blend
+      - uses: actions/upload-artifact@v4
+        with: { name: blend, path: warung_blender/warung.blend }
+
+  render:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        chunk: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - run: pip install bpy==5.0.1
+      - uses: actions/download-artifact@v4
+        with: { name: blend, path: warung_blender }
+      - name: render 90 frame
+        run: |
+          S=$(( ${{ matrix.chunk }} * 90 )); E=$(( S + 89 ))
+          python render_frames.py --blend warung.blend --start $S --end $E --out frames
+      - uses: actions/upload-artifact@v4
+        with:
+          name: "frames-${{ matrix.chunk }}"
+          path: warung_blender/frames
+
+  assemble:
+    needs: render
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - run: pip install bpy==5.0.1 pillow numpy
+      - uses: actions/download-artifact@v4
+        with: { pattern: "frames-*", path: warung_blender/frames, merge-multiple: true }
+      - run: python assemble.py --frames frames --out warung_buka_jam_3_pagi.mp4
+      - uses: actions/upload-artifact@v4
+        with: { name: video, path: warung_blender/warung_buka_jam_3_pagi.mp4 }

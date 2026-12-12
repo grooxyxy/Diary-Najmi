@@ -23,3 +23,4 @@ voices/*.wav
 voices/raw/
 voices/dur.json
 !warung-jam-3-render/audio/
+!warung_blender/audio/

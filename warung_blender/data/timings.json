@@ -1,0 +1,564 @@
+{
+ "fps": 30,
+ "dialogue": [
+  {
+   "id": 3,
+   "speaker": "DIMAS",
+   "key": "dimas",
+   "start": 30.0,
+   "end": 31.83,
+   "text": "Bu, masih buka?"
+  },
+  {
+   "id": 4,
+   "speaker": "BU SARI",
+   "key": "busari",
+   "start": 32.0,
+   "end": 34.1,
+   "text": "Buat kamu, selalu."
+  },
+  {
+   "id": 5,
+   "speaker": "DIMAS",
+   "key": "dimas",
+   "start": 35.0,
+   "end": 37.6,
+   "text": "Kita pernah ketemu, Bu?"
+  },
+  {
+   "id": 6,
+   "speaker": "BU SARI",
+   "key": "busari",
+   "start": 38.0,
+   "end": 41.9,
+   "text": "Dulu kamu sering ke sini sama bapakmu."
+  },
+  {
+   "id": 7,
+   "speaker": "BU SARI",
+   "key": "busari",
+   "start": 53.0,
+   "end": 55.87,
+   "text": "Kopi hitam tanpa gula, kan?"
+  },
+  {
+   "id": 8,
+   "speaker": "DIMAS",
+   "key": "dimas",
+   "start": 56.0,
+   "end": 58.31,
+   "text": "Kok Ibu tahu nama saya?"
+  },
+  {
+   "id": 9,
+   "speaker": "BU SARI",
+   "key": "busari",
+   "start": 59.0,
+   "end": 61.95,
+   "text": "Dimas. Kamu dulu suka susu cokelat."
+  },
+  {
+   "id": 10,
+   "speaker": "DIMAS",
+   "key": "dimas",
+   "start": 62.0,
+   "end": 64.83,
+   "text": "Tapi saya udah lama enggak ke sini."
+  },
+  {
+   "id": 13,
+   "speaker": "DIMAS",
+   "key": "dimas",
+   "start": 86.0,
+   "end": 88.6,
+   "text": "Ini... warung Bu Sari?"
+  },
+  {
+   "id": 15,
+   "speaker": "BU SARI",
+   "key": "busari",
+   "start": 110.0,
+   "end": 112.6,
+   "text": "Kamu udah besar, Dimas."
+  },
+  {
+   "id": 16,
+   "speaker": "DIMAS",
+   "key": "dimas",
+   "start": 113.0,
+   "end": 115.1,
+   "text": "Ibu... sebenarnya siapa?"
+  },
+  {
+   "id": 17,
+   "speaker": "BU SARI",
+   "key": "busari",
+   "start": 116.0,
+   "end": 119.6,
+   "text": "Bapakmu udah datang duluan malam ini."
+  },
+  {
+   "id": 18,
+   "speaker": "DIMAS",
+   "key": "dimas",
+   "start": 120.0,
+   "end": 122.63,
+   "text": "Bapak saya udah meninggal, Bu."
+  },
+  {
+   "id": 19,
+   "speaker": "BU SARI",
+   "key": "busari",
+   "start": 123.0,
+   "end": 127.6,
+   "text": "Ibu tahu. Tapi dia pengin nungguin kamu sebentar."
+  },
+  {
+   "id": 20,
+   "speaker": "BU SARI",
+   "key": "busari",
+   "start": 132.0,
+   "end": 134.1,
+   "text": "Dimas... jangan buru-buru."
+  },
+  {
+   "id": 21,
+   "speaker": "BU SARI",
+   "key": "busari",
+   "start": 135.0,
+   "end": 138.1,
+   "text": "Bapakmu belum selesai nungguin kamu."
+  },
+  {
+   "id": 22,
+   "speaker": "DIMAS",
+   "key": "dimas",
+   "start": 140.0,
+   "end": 141.6,
+   "text": "Jangan dekat-dekat!"
+  },
+  {
+   "id": 23,
+   "speaker": "IBU",
+   "key": "ibu",
+   "start": 151.0,
+   "end": 153.84,
+   "text": "Dimas? Kamu dari mana aja?"
+  },
+  {
+   "id": 24,
+   "speaker": "DIMAS",
+   "key": "dimas",
+   "start": 154.0,
+   "end": 156.95,
+   "text": "Tadi mampir ke warung Bu Sari, Bu."
+  },
+  {
+   "id": 25,
+   "speaker": "IBU",
+   "key": "ibu",
+   "start": 157.0,
+   "end": 163.96,
+   "text": "Warung Bu Sari? Tempat itu udah tutup dari sepuluh tahun lalu. Pemiliknya udah meninggal."
+  },
+  {
+   "id": 27,
+   "speaker": "IBU",
+   "key": "ibu",
+   "start": 171.0,
+   "end": 173.1,
+   "text": "Ini... tulisan ayahmu."
+  }
+ ],
+ "narration": [
+  {
+   "slot": [
+    0,
+    3
+   ],
+   "text": "Warung itu tutup sepuluh tahun. Penjualnya tahu namaku.",
+   "sentences": [
+    {
+     "start": 0.1,
+     "end": 1.58,
+     "text": "Warung itu tutup sepuluh tahun."
+    },
+    {
+     "start": 1.62,
+     "end": 2.71,
+     "text": "Penjualnya tahu namaku."
+    }
+   ]
+  },
+  {
+   "slot": [
+    6,
+    19
+   ],
+   "text": "Namaku Dimas. Malam itu aku baru selesai lembur dan pulang melewati jalan desa. Hujan baru saja reda. Jam di ponselku menunjukkan pukul 02.57. Di ujung jalan, sebuah warung kecil masih menyala. Anehnya, warung itu sudah lama tutup.",
+   "sentences": [
+    {
+     "start": 6.1,
+     "end": 10.46,
+     "text": "Namaku Dimas. Malam itu aku baru selesai lembur dan pulang melewati jalan desa."
+    },
+    {
+     "start": 10.5,
+     "end": 11.63,
+     "text": "Hujan baru saja reda."
+    },
+    {
+     "start": 11.67,
+     "end": 13.86,
+     "text": "Jam di ponselku menunjukkan pukul 02.57."
+    },
+    {
+     "start": 13.9,
+     "end": 16.65,
+     "text": "Di ujung jalan, sebuah warung kecil masih menyala."
+    },
+    {
+     "start": 16.69,
+     "end": 18.71,
+     "text": "Anehnya, warung itu sudah lama tutup."
+    }
+   ]
+  },
+  {
+   "slot": [
+    65,
+    75
+   ],
+   "text": "Aku mulai merasa aneh. Aku memang pernah tinggal di desa ini waktu kecil, tapi aku tidak ingat pernah masuk ke warung itu sendirian.",
+   "sentences": [
+    {
+     "start": 65.1,
+     "end": 66.68,
+     "text": "Aku mulai merasa aneh."
+    },
+    {
+     "start": 66.72,
+     "end": 74.71,
+     "text": "Aku memang pernah tinggal di desa ini waktu kecil, tapi aku tidak ingat pernah masuk ke warung itu sendirian."
+    }
+   ]
+  },
+  {
+   "slot": [
+    75,
+    83
+   ],
+   "text": "Di dinding ada foto lama. Seorang laki-laki duduk bersama anak kecil di meja yang sama. Anak itu adalah aku. Laki-laki di sampingnya adalah Ayah.",
+   "sentences": [
+    {
+     "start": 75.1,
+     "end": 76.41,
+     "text": "Di dinding ada foto lama."
+    },
+    {
+     "start": 76.45,
+     "end": 79.69,
+     "text": "Seorang laki-laki duduk bersama anak kecil di meja yang sama."
+    },
+    {
+     "start": 79.73,
+     "end": 80.77,
+     "text": "Anak itu adalah aku."
+    },
+    {
+     "start": 80.81,
+     "end": 82.71,
+     "text": "Laki-laki di sampingnya adalah Ayah."
+    }
+   ]
+  },
+  {
+   "slot": [
+    89,
+    99
+   ],
+   "text": "Di bawah foto ada guntingan koran. Berita itu menyebut warung ini tutup sepuluh tahun lalu, setelah pemiliknya meninggal dunia.",
+   "sentences": [
+    {
+     "start": 89.1,
+     "end": 91.66,
+     "text": "Di bawah foto ada guntingan koran."
+    },
+    {
+     "start": 91.7,
+     "end": 98.71,
+     "text": "Berita itu menyebut warung ini tutup sepuluh tahun lalu, setelah pemiliknya meninggal dunia."
+    }
+   ]
+  },
+  {
+   "slot": [
+    164.1,
+    168.5
+   ],
+   "text": "Aku mengeluarkan struk dari saku. Tertulis dua pesanan: kopi hitam dan susu cokelat.",
+   "sentences": [
+    {
+     "start": 164.2,
+     "end": 165.77,
+     "text": "Aku mengeluarkan struk dari saku."
+    },
+    {
+     "start": 165.81,
+     "end": 168.21,
+     "text": "Tertulis dua pesanan: kopi hitam dan susu cokelat."
+    }
+   ]
+  },
+  {
+   "slot": [
+    174,
+    178
+   ],
+   "text": "Di bawahnya tertulis: “Dimas sudah pulang. Terima kasih sudah menemani Bapak.”",
+   "sentences": [
+    {
+     "start": 174.1,
+     "end": 177.71,
+     "text": "Di bawahnya tertulis: “Dimas sudah pulang. Terima kasih sudah menemani Bapak.”"
+    }
+   ]
+  }
+ ],
+ "captions": [
+  {
+   "speaker": "NARATOR",
+   "start": 0.1,
+   "end": 1.58,
+   "text": "Warung itu tutup sepuluh tahun."
+  },
+  {
+   "speaker": "NARATOR",
+   "start": 1.62,
+   "end": 2.71,
+   "text": "Penjualnya tahu namaku."
+  },
+  {
+   "speaker": "NARATOR",
+   "start": 6.1,
+   "end": 10.46,
+   "text": "Namaku Dimas. Malam itu aku baru selesai lembur dan pulang melewati jalan desa."
+  },
+  {
+   "speaker": "NARATOR",
+   "start": 10.5,
+   "end": 11.63,
+   "text": "Hujan baru saja reda."
+  },
+  {
+   "speaker": "NARATOR",
+   "start": 11.67,
+   "end": 13.86,
+   "text": "Jam di ponselku menunjukkan pukul 02.57."
+  },
+  {
+   "speaker": "NARATOR",
+   "start": 13.9,
+   "end": 16.65,
+   "text": "Di ujung jalan, sebuah warung kecil masih menyala."
+  },
+  {
+   "speaker": "NARATOR",
+   "start": 16.69,
+   "end": 18.71,
+   "text": "Anehnya, warung itu sudah lama tutup."
+  },
+  {
+   "speaker": "DIMAS",
+   "start": 30.0,
+   "end": 31.95,
+   "text": "Bu, masih buka?"
+  },
+  {
+   "speaker": "BU SARI",
+   "start": 32.0,
+   "end": 34.22,
+   "text": "Buat kamu, selalu."
+  },
+  {
+   "speaker": "DIMAS",
+   "start": 35.0,
+   "end": 37.72,
+   "text": "Kita pernah ketemu, Bu?"
+  },
+  {
+   "speaker": "BU SARI",
+   "start": 38.0,
+   "end": 42.02,
+   "text": "Dulu kamu sering ke sini sama bapakmu."
+  },
+  {
+   "speaker": "BU SARI",
+   "start": 53.0,
+   "end": 55.99,
+   "text": "Kopi hitam tanpa gula, kan?"
+  },
+  {
+   "speaker": "DIMAS",
+   "start": 56.0,
+   "end": 58.43,
+   "text": "Kok Ibu tahu nama saya?"
+  },
+  {
+   "speaker": "BU SARI",
+   "start": 59.0,
+   "end": 62.07,
+   "text": "Dimas. Kamu dulu suka susu cokelat."
+  },
+  {
+   "speaker": "DIMAS",
+   "start": 62.0,
+   "end": 64.95,
+   "text": "Tapi saya udah lama enggak ke sini."
+  },
+  {
+   "speaker": "NARATOR",
+   "start": 65.1,
+   "end": 66.68,
+   "text": "Aku mulai merasa aneh."
+  },
+  {
+   "speaker": "NARATOR",
+   "start": 66.72,
+   "end": 74.71,
+   "text": "Aku memang pernah tinggal di desa ini waktu kecil, tapi aku tidak ingat pernah masuk ke warung itu sendirian."
+  },
+  {
+   "speaker": "NARATOR",
+   "start": 75.1,
+   "end": 76.41,
+   "text": "Di dinding ada foto lama."
+  },
+  {
+   "speaker": "NARATOR",
+   "start": 76.45,
+   "end": 79.69,
+   "text": "Seorang laki-laki duduk bersama anak kecil di meja yang sama."
+  },
+  {
+   "speaker": "NARATOR",
+   "start": 79.73,
+   "end": 80.77,
+   "text": "Anak itu adalah aku."
+  },
+  {
+   "speaker": "NARATOR",
+   "start": 80.81,
+   "end": 82.71,
+   "text": "Laki-laki di sampingnya adalah Ayah."
+  },
+  {
+   "speaker": "DIMAS",
+   "start": 86.0,
+   "end": 88.72,
+   "text": "Ini... warung Bu Sari?"
+  },
+  {
+   "speaker": "NARATOR",
+   "start": 89.1,
+   "end": 91.66,
+   "text": "Di bawah foto ada guntingan koran."
+  },
+  {
+   "speaker": "NARATOR",
+   "start": 91.7,
+   "end": 98.71,
+   "text": "Berita itu menyebut warung ini tutup sepuluh tahun lalu, setelah pemiliknya meninggal dunia."
+  },
+  {
+   "speaker": "BU SARI",
+   "start": 110.0,
+   "end": 112.72,
+   "text": "Kamu udah besar, Dimas."
+  },
+  {
+   "speaker": "DIMAS",
+   "start": 113.0,
+   "end": 115.22,
+   "text": "Ibu... sebenarnya siapa?"
+  },
+  {
+   "speaker": "BU SARI",
+   "start": 116.0,
+   "end": 119.72,
+   "text": "Bapakmu udah datang duluan malam ini."
+  },
+  {
+   "speaker": "DIMAS",
+   "start": 120.0,
+   "end": 122.75,
+   "text": "Bapak saya udah meninggal, Bu."
+  },
+  {
+   "speaker": "BU SARI",
+   "start": 123.0,
+   "end": 127.72,
+   "text": "Ibu tahu. Tapi dia pengin nungguin kamu sebentar."
+  },
+  {
+   "speaker": "BU SARI",
+   "start": 132.0,
+   "end": 134.22,
+   "text": "Dimas... jangan buru-buru."
+  },
+  {
+   "speaker": "BU SARI",
+   "start": 135.0,
+   "end": 138.22,
+   "text": "Bapakmu belum selesai nungguin kamu."
+  },
+  {
+   "speaker": "DIMAS",
+   "start": 140.0,
+   "end": 141.72,
+   "text": "Jangan dekat-dekat!"
+  },
+  {
+   "speaker": "IBU",
+   "start": 151.0,
+   "end": 153.96,
+   "text": "Dimas? Kamu dari mana aja?"
+  },
+  {
+   "speaker": "DIMAS",
+   "start": 154.0,
+   "end": 157.07,
+   "text": "Tadi mampir ke warung Bu Sari, Bu."
+  },
+  {
+   "speaker": "IBU",
+   "start": 157.0,
+   "end": 164.08,
+   "text": "Warung Bu Sari? Tempat itu udah tutup dari sepuluh tahun lalu. Pemiliknya udah meninggal."
+  },
+  {
+   "speaker": "NARATOR",
+   "start": 164.2,
+   "end": 165.77,
+   "text": "Aku mengeluarkan struk dari saku."
+  },
+  {
+   "speaker": "NARATOR",
+   "start": 165.81,
+   "end": 168.21,
+   "text": "Tertulis dua pesanan: kopi hitam dan susu cokelat."
+  },
+  {
+   "speaker": "IBU",
+   "start": 171.0,
+   "end": 173.22,
+   "text": "Ini... tulisan ayahmu."
+  },
+  {
+   "speaker": "NARATOR",
+   "start": 174.1,
+   "end": 177.71,
+   "text": "Di bawahnya tertulis: “Dimas sudah pulang. Terima kasih sudah menemani Bapak.”"
+  }
+ ]
+}
