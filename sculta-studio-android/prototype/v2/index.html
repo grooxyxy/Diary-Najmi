@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sculta Studio v2: mockup workspace modeling Android</title>
+<meta name="description" content="Mockup workspace modeling Sculta untuk Android, ala Blender: viewport nyata dari engine Rust Sculta, tool shelf, panel properti, portrait dan landscape.">
+<link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+<div class="page">
+  <header class="pagehead">
+    <div>
+      <h1>Sculta Studio v2: workspace modeling</h1>
+      <p>Arah desain: ruang kerja ala Blender dan aplikasi modeling HP lain (viewport ditengah, tool shelf kiri, panel properti, status bar). Render di viewport adalah PNG asli dari engine Sculta WASM, bukan gambar contoh.</p>
+    </div>
+    <div class="orient" role="group" aria-label="Orientasi perangkat pratinjau">
+      <button type="button" id="btnPortrait" aria-pressed="true">Portrait</button>
+      <button type="button" id="btnLandscape" aria-pressed="false">Landscape</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <div class="stage">
+      <div class="phone portrait" id="phone">
+        <div class="device" id="device">
+          <div class="app">
+            <header class="apphead">
+              <div class="brand"><span class="sel" aria-hidden="true"></span>Sculta<span class="mode">Model</span></div>
+              <label class="sr-only" for="fileName">Nama berkas skrip</label>
+              <input id="fileName" value="flange" maxlength="40" spellcheck="false">
+              <span class="ext" aria-hidden="true">.sculta</span>
+              <label class="sr-only" for="sampleSel">Pilih contoh skrip</label>
+              <select id="sampleSel">
+                <option value="flange" selected>Flange</option>
+                <option value="mug">Mug</option>
+                <option value="bolt">Bolt</option>
+                <option value="gears">Dua gear</option>
+              </select>
+              <button type="button" class="evalbtn" id="btnEval">Eval</button>
+            </header>
+
+            <div class="workarea">
+              <nav class="shelf" aria-label="Tool primitif dan operator">
+                <button type="button" class="active" data-tool="focus" aria-label="Fokus ke editor kode">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 3l13 9-7 1.5L9 20z" stroke-linejoin="round"/></svg>Kode
+                </button>
+                <div class="sep" aria-hidden="true"></div>
+                <button type="button" data-tool="box" aria-label="Tambah part box baru">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12L4 7.5M12 12v9"/></svg>Box
+                </button>
+                <button type="button" data-tool="cyl" aria-label="Tambah part silinder baru">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><ellipse cx="12" cy="5.5" rx="7" ry="2.8"/><path d="M5 5.5v13c0 1.6 3.1 2.8 7 2.8s7-1.2 7-2.8v-13"/></svg>Silinder
+                </button>
+                <button type="button" data-tool="baru" aria-label="Buka panel Bentuk untuk menambah dan mengatur bentuk">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg>Bentuk
+                </button>
+                <button type="button" data-tool="gear" aria-label="Tambah part gear baru">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/></svg>Gear
+                </button>
+                <div class="sep" aria-hidden="true"></div>
+                <button type="button" data-tool="bevel" aria-label="Beri bevel pada part terakhir">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 20V9l11-5h5v16z"/><path d="M4 9l4 4M15 4l4 4"/></svg>Bevel
+                </button>
+                <button type="button" data-tool="cut" aria-label="Potong part terakhir dengan silinder">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="7" cy="7" r="2.6"/><circle cx="7" cy="17" r="2.6"/><path d="M9.2 9L20 19M9.2 15L20 5"/></svg>Potong
+                </button>
+              </nav>
+
+              <section class="viewport-wrap" aria-label="Viewport model">
+                <div class="viewport" id="viewport">
+                  <img id="renderImg" width="640" height="640" alt="Render studio model dari engine Sculta" hidden>
+                  <div class="guides" id="guides" hidden aria-hidden="true"></div>
+                  <div class="vp-empty" id="vpEmpty">Memuat engine Sculta dan menjalankan skrip contoh...</div>
+                  <div class="vp-obj">
+                    <button type="button" class="mini vp-panel-btn" id="btnPanelToggle" aria-expanded="true" aria-controls="appPanel">Panel</button>
+                    <span class="objname" id="objLabel">Scene</span>
+                    <span class="stale" id="staleBadge" hidden>render basi, perlu Eval</span>
+                  </div>
+                  <div class="gizmodes" role="group" aria-label="Mode gizmo transformasi untuk bentuk terpilih">
+                    <button type="button" data-gmode="move" aria-pressed="false">Pindah</button>
+                    <button type="button" data-gmode="rotate" aria-pressed="false">Putar</button>
+                    <button type="button" data-gmode="scale" aria-pressed="false">Skala</button>
+                  </div>
+                  <div class="gizmo3d" id="gizmo3d" hidden>
+                    <svg id="gizmoSvg" viewBox="0 0 440 300" role="group" aria-label="Gizmo transformasi bentuk terpilih. Seret pegangan sumbu, atau fokus lalu pakai tombol panah keyboard.">
+                      <g id="gizmoRoot"></g>
+                    </svg>
+                  </div>
+                  <div class="gizmo" role="group" aria-label="Gizmo orientasi, pilih pandangan utama">
+                    <button type="button" class="gz x" data-view="front" aria-label="Pandangan depan">X</button>
+                    <button type="button" class="gz y" data-view="right" aria-label="Pandangan kanan">Y</button>
+                    <button type="button" class="gz z" data-view="top" aria-label="Pandangan atas">Z</button>
+                    <button type="button" class="gz quad" data-view="quad" aria-label="Empat pandangan sekaligus">QUAD</button>
+                  </div>
+                  <div class="vp-bottom">
+                    <div class="vpchips" role="group" aria-label="Jenis render">
+                      <button type="button" class="vpchip active" data-view="quad">Quad</button>
+                      <button type="button" class="vpchip" data-view="iso">Iso</button>
+                      <button type="button" class="vpchip" data-view="front">Front</button>
+                      <button type="button" class="vpchip" data-view="top">Top</button>
+                      <button type="button" class="vpchip" data-view="right">Right</button>
+                      <button type="button" class="vpchip" data-view="left">Left</button>
+                      <button type="button" class="vpchip" data-view="back">Back</button>
+                    </div>
+                    <div class="vpflags">
+                      <button type="button" id="btnGuides" aria-pressed="false">Panduan</button>
+                      <label><input type="checkbox" id="chkScene" checked> Scene</label>
+                    </div>
+                  </div>
+                </div>
+                <div class="statusbar" aria-live="polite">
+                  <span class="wt" id="stWt">ENGINE: memuat</span>
+                  <span id="stStats">Verts: 0 Faces: 0 Parts: 0</span>
+                  <span class="sp"></span>
+                  <span id="stRev">rev r0</span>
+                  <span id="stMs">0 ms</span>
+                </div>
+              </section>
+
+              <aside class="panel" id="appPanel" aria-label="Panel properti dan kode">
+                <div class="paneltabs" role="tablist" aria-label="Bagian panel">
+                  <button type="button" role="tab" id="tab-bentuk" data-panel="bentuk" aria-selected="false" aria-controls="pane-bentuk" tabindex="-1">Bentuk</button>
+                  <button type="button" role="tab" id="tab-code" data-panel="code" aria-selected="true" aria-controls="pane-code">Kode</button>
+                  <button type="button" role="tab" id="tab-parts" data-panel="parts" aria-selected="false" aria-controls="pane-parts" tabindex="-1">Parts</button>
+                  <button type="button" role="tab" id="tab-export" data-panel="export" aria-selected="false" aria-controls="pane-export" tabindex="-1">Export</button>
+                  <button type="button" role="tab" id="tab-mcp" data-panel="mcp" aria-selected="false" aria-controls="pane-mcp" tabindex="-1">MCP</button>
+                  <button type="button" class="pclose" id="btnPanelClose" aria-label="Tutup panel">&times;</button>
+                </div>
+
+                <section class="tabpane" id="pane-bentuk" role="tabpanel" aria-labelledby="tab-bentuk">
+                  <p class="micro" id="modeInfo" style="margin-top:0">Mode kode: scene berasal dari contoh di header. Ketuk bentuk di bawah untuk memulai scene manual baru, kode akan digenerate otomatis.</p>
+                  <h3 class="phead">Tambah bentuk</h3>
+                  <div class="palette" id="paletteGrid">
+                    <button type="button" data-shape="box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12L4 7.5M12 12v9"/></svg>Box</button>
+                    <button type="button" data-shape="cyl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><ellipse cx="12" cy="5.5" rx="7" ry="2.8"/><path d="M5 5.5v13c0 1.6 3.1 2.8 7 2.8s7-1.2 7-2.8v-13"/></svg>Silinder</button>
+                    <button type="button" data-shape="cone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 4l7 14H5z"/><path d="M5 18c0 1.7 3.1 3 7 3s7-1.3 7-3"/></svg>Kerucut</button>
+                    <button type="button" data-shape="sphere"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><ellipse cx="12" cy="12" rx="3.6" ry="8.5"/><path d="M3.5 12h17"/></svg>Bola</button>
+                    <button type="button" data-shape="torus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.6"/></svg>Torus</button>
+                    <button type="button" data-shape="pipe"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><ellipse cx="12" cy="5.5" rx="7" ry="2.8"/><ellipse cx="12" cy="5.5" rx="4" ry="1.5"/><path d="M5 5.5v13c0 1.6 3.1 2.8 7 2.8s7-1.2 7-2.8v-13"/></svg>Pipa</button>
+                    <button type="button" data-shape="gear"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/></svg>Gear</button>
+                    <button type="button" data-shape="text"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 5h16M12 5v14M9 19h6"/></svg>Teks 3D</button>
+                  </div>
+                  <label class="flabel" for="modelImport">Impor model (.glb, .obj, .stl)</label>
+                  <input type="file" id="modelImport" class="filein" accept=".glb,.obj,.stl">
+                  <p class="micro">Model impor dimasukkan lewat load() engine dan bisa digeser, diputar, diskalakan, diberi operator, dan diekspor bersama bentuk lain.</p>
+
+                  <p class="empty" id="shapeEmpty">Belum ada bentuk terpilih. Ketuk salah satu bentuk di atas untuk menambahkannya, lalu atur ukurannya di sini tanpa menulis kode.</p>
+
+                  <div id="shapeControls" hidden>
+                    <fieldset id="fsParams">
+                      <legend id="selLegend">Bentuk terpilih</legend>
+                      <div class="selrow">
+                        <label for="selName">Nama part</label>
+                        <input id="selName" maxlength="40" spellcheck="false">
+                        <span id="selType" class="typetag"></span>
+                      </div>
+                      <div class="selrow" id="textParamWrap" hidden>
+                        <label for="textParam">Isi teks</label>
+                        <input id="textParam" maxlength="24">
+                      </div>
+                      <label class="chkrow" id="importMatWrap" hidden><input type="checkbox" id="importMatChk" checked> Pakai material bawaan berkas impor (matikan untuk menimpa dengan material bawah)</label>
+                      <div id="paramFields"></div>
+                      <div class="btnrow">
+                        <button type="button" class="mini" id="btnDuplicate">Duplikat</button>
+                        <button type="button" class="mini danger" id="btnDeletePart">Hapus bentuk</button>
+                      </div>
+                    </fieldset>
+
+                    <fieldset id="fsTransform">
+                      <legend>Transformasi</legend>
+                      <span class="flabel2">Posisi</span>
+                      <div class="tgrid" id="posGrid">
+                        <label>X<input type="number" id="posX" step="0.1"></label>
+                        <label>Y<input type="number" id="posY" step="0.1"></label>
+                        <label>Z<input type="number" id="posZ" step="0.1"></label>
+                      </div>
+                      <div id="rotFields"></div>
+                      <span class="flabel2">Skala per sumbu</span>
+                      <div id="scaleFields"></div>
+                    </fieldset>
+
+                    <fieldset id="fsOps">
+                      <legend>Operator bentuk</legend>
+                      <div class="prow"><label for="bevelRange">Bevel</label><input type="range" id="bevelRange" min="0" max="0.4" step="0.01"><span class="pval" id="bevelVal">0</span></div>
+                      <div class="prow"><label for="shellRange">Shell (berongga)</label><input type="range" id="shellRange" min="0" max="0.3" step="0.01"><span class="pval" id="shellVal">0</span></div>
+                      <div class="prow"><label for="subsurfSel">Subsurf</label>
+                        <select id="subsurfSel"><option value="0">Mati</option><option value="1">1 level</option><option value="2">2 level</option></select><span class="pval"></span></div>
+                      <div class="prow"><label for="mirrorSel">Mirror</label>
+                        <select id="mirrorSel"><option value="">Mati</option><option value="x">Sumbu X</option><option value="y">Sumbu Y</option><option value="z">Sumbu Z</option></select><span class="pval"></span></div>
+                      <label class="chkrow"><input type="checkbox" id="holeChk"> Lubang tembus di tengah</label>
+                      <div class="prow"><label for="holeRRange">Radius lubang</label><input type="range" id="holeRRange" min="0.05" max="1" step="0.01"><span class="pval" id="holeRVal">0</span></div>
+                      <div class="tgrid two">
+                        <label>Geser lubang X<input type="number" id="holeX" step="0.1"></label>
+                        <label>Geser lubang Y<input type="number" id="holeY" step="0.1"></label>
+                      </div>
+                    </fieldset>
+
+                    <fieldset id="fsMaterial">
+                      <legend>Material PBR</legend>
+                      <div class="presets" id="matPresets" role="group" aria-label="Preset material"></div>
+                      <div class="selrow"><label for="matName">Nama material</label><input id="matName" maxlength="40" spellcheck="false"></div>
+                      <div class="prow"><label for="matColor">Warna dasar</label><input type="color" id="matColor"><span class="pval" id="matColorVal"></span></div>
+                      <div class="prow"><label for="matMetalRange">Metallic</label><input type="range" id="matMetalRange" min="0" max="100" step="1"><span class="pval" id="matMetalVal">0%</span></div>
+                      <div class="prow"><label for="matRoughRange">Roughness</label><input type="range" id="matRoughRange" min="0" max="100" step="1"><span class="pval" id="matRoughVal">0%</span></div>
+                      <div class="prow"><label for="matAlphaRange">Alpha / opasitas</label><input type="range" id="matAlphaRange" min="5" max="100" step="1"><span class="pval" id="matAlphaVal">100%</span></div>
+                      <div class="prow"><label for="matTransRange">Transmisi</label><input type="range" id="matTransRange" min="0" max="100" step="1"><span class="pval" id="matTransVal">0%</span></div>
+                      <div class="prow"><label for="matEmissiveColor">Warna emisi</label><input type="color" id="matEmissiveColor"><span class="pval" id="matEmissiveVal">0</span></div>
+                      <div class="prow"><label for="matEmissiveStrRange">Kekuatan emisi</label><input type="range" id="matEmissiveStrRange" min="0" max="4" step="0.1"><span class="pval" id="matEmissiveStrVal">0</span></div>
+                      <div class="prow"><label for="matIor">IOR</label><input type="number" id="matIor" min="1" max="2.5" step="0.01"><span class="pval"></span></div>
+                      <label class="chkrow"><input type="checkbox" id="matDouble"> Dua sisi (double sided, untuk kaca dan lembaran tipis)</label>
+                      <label class="flabel" for="textureImport">Impor tekstur gambar (.png, .jpg, .webp)</label>
+                      <input type="file" id="textureImport" class="filein" accept="image/png,image/jpeg,image/webp">
+                      <p class="micro">Engine Sculta tidak mendukung tekstur gambar per permukaan, jadi gambar yang diimpor hanya dipakai sebagai warna rata-rata (dan alpha rata-rata bila ada) untuk material bentuk terpilih.</p>
+                      <label class="flabel" for="matImport">Impor material JSON</label>
+                      <input type="file" id="matImport" class="filein" accept=".json,application/json">
+                      <div class="btnrow">
+                        <button type="button" class="mini" id="btnSavePreset">Simpan sebagai preset</button>
+                      </div>
+                      <p class="micro" id="importMsg" role="status"></p>
+                    </fieldset>
+                  </div>
+                </section>
+
+                <section class="tabpane active" id="pane-code" role="tabpanel" aria-labelledby="tab-code">
+                  <div class="codetools">
+                    <label class="chk"><input type="checkbox" id="chkStrict" checked> strict</label>
+                    <label class="sr-only" for="selUnit">Satuan sesi</label>
+                    <select id="selUnit">
+                      <option value="m" selected>m</option>
+                      <option value="cm">cm</option>
+                      <option value="mm">mm</option>
+                      <option value="um">um</option>
+                      <option value="in">in</option>
+                      <option value="ft">ft</option>
+                    </select>
+                    <button type="button" class="mini" id="btnCheckpoint">Checkpoint</button>
+                    <button type="button" class="mini" id="btnUndo">Undo</button>
+                    <button type="button" class="mini" id="btnReset">Reset</button>
+                  </div>
+                  <p class="micro" id="modeInfoCode" style="margin:0 0 8px">Mode kode: perubahan GUI di tab Bentuk akan membuat scene manual baru.</p>
+                  <div class="editor">
+                    <div class="gutter" id="gutter" aria-hidden="true">1</div>
+                    <label class="sr-only" for="codeBox">Kode Sculta-Pipe</label>
+                    <textarea id="codeBox" spellcheck="false" rows="12"></textarea>
+                  </div>
+                  <div class="console" id="consoleBox" aria-live="polite">Belum dieval.</div>
+                  <p class="micro">Satuan diteruskan ke engine lewat API sesi. Jika skrip menulis units(...), nilai di skrip yang berlaku, sesuai perilaku upstream.</p>
+                </section>
+
+                <section class="tabpane" id="pane-parts" role="tabpanel" aria-labelledby="tab-parts">
+                  <div id="partsList"><p class="empty">Belum ada part. Jalankan Eval untuk melihat invariants tiap part.</p></div>
+                  <p class="micro" id="syncInfo"></p>
+                </section>
+
+                <section class="tabpane" id="pane-export" role="tabpanel" aria-labelledby="tab-export">
+                  <p>Unduhan memakai mode Scene atau part terakhir dan pandangan yang sedang aktif di viewport.</p>
+                  <div id="fmtList">
+                    <button type="button" class="fmtitem" data-fmt="glb"><code>.glb</code>Unduh model<span>glTF untuk RuStudio, Blender, Three.js</span></button>
+                    <button type="button" class="fmtitem" data-fmt="step"><code>.step</code>Unduh model<span>B-Rep analitik AP214</span></button>
+                    <button type="button" class="fmtitem" data-fmt="3mf"><code>.3mf</code>Unduh model<span>3D print</span></button>
+                    <button type="button" class="fmtitem" data-fmt="stl"><code>.stl</code>Unduh model<span>3D print</span></button>
+                    <button type="button" class="fmtitem" data-fmt="obj"><code>.obj</code>Unduh model<span>mesh umum</span></button>
+                    <button type="button" class="fmtitem" data-fmt="svg"><code>.svg</code>Unduh blueprint<span>ortografis berdimensi</span></button>
+                    <button type="button" class="fmtitem" data-fmt="png"><code>.png</code>Unduh render<span>pandangan aktif, 640px</span></button>
+                  </div>
+                  <p class="micro" id="exportInfo">Di prototipe ini berkas diunduh lewat browser. Di APK nanti jalur yang sama dipakai file picker Android.</p>
+                  <p class="micro">Format .blend tidak ada di daftar karena butuh bridge Blender di desktop.</p>
+                </section>
+
+                <section class="tabpane" id="pane-mcp" role="tabpanel" aria-labelledby="tab-mcp">
+                  <div class="mcphead"><b>Server MCP lokal</b><span class="offlabel">Fase 2, belum aktif</span></div>
+                  <!-- TODO(Fase 2): panel ini diganti server MCP HTTP localhost di Rust (rmcp), token wajib, lihat DESAIN.md -->
+                  <p>Rencana: transport HTTP streamable hanya di 127.0.0.1, empat tool yang sama persis dengan upstream (eval, inspect, tx, export), contoh konfigurasi klien di laptop:</p>
+                  <label class="flabel" for="mcpCfg">Contoh konfigurasi klien MCP</label>
+                  <textarea id="mcpCfg" rows="7" readonly>{
+  "mcpServers": {
+    "sculta-phone": {
+      "url": "http://127.0.0.1:38471/mcp"
+    }
+  }
+}</textarea>
+                  <div style="margin-top:10px">
+                    <button type="button" class="mini" id="btnCopyCfg">Salin konfigurasi</button><span id="copyMsg" role="status"></span>
+                  </div>
+                  <p class="micro">Stdio MCP bawaan Sculta tidak bisa berjalan di dalam sandbox APK, karena itu transportnya diganti HTTP lokal.</p>
+                </section>
+              </aside>
+            </div>
+          </div>
+        </div>
+      </div>
+      <p class="caption" id="caption">Portrait: viewport atas, panel kode sebagai lembar bawah, tool shelf tetap di kiri. Ukuran nominal 390 x 780.</p>
+    </div>
+
+    <aside class="notes">
+      <h2>Alasan keputusan utama</h2>
+      <ul>
+        <li><b>Viewport di tengah, besar:</b> pekerjaan modeling berpusat pada model, jadi chrome UI minggir ke tepi seperti Blender.</li>
+        <li><b>Abu viewport #3d3d3d solid:</b> warna netral yang sama dengan viewport Blender, render engine yang berwarna tetap terbaca sebagai pusat perhatian.</li>
+        <li><b>Satu aksen oranye:</b> hanya untuk status aktif/terpilih dan tombol Eval, meniru oranye seleksi Blender. Warna lain hanya konvensi sumbu X merah, Y hijau, Z biru.</li>
+        <li><b>Kotak 10px pada wordmark:</b> motif seleksi yang diulang pada tool aktif dan tombol Eval, bukan hiasan.</li>
+        <li><b>Radius 3 sampai 4px:</b> UI perkakas profesional rapat dan padat, bukan tombol pil.</li>
+        <li><b>Portrait vs landscape beda tata letak:</b> portrait menumpuk panel di bawah viewport (jempol menjangkau sheet bawah), landscape menaruh panel tetap di kanan seperti desktop. Rotasi bukan sekadar membalik bingkai.</li>
+        <li><b>Status bar bawah ala Blender:</b> WT, jumlah verts/faces/parts, revisi, dan waktu eval selalu terlihat tanpa berpindah layar.</li>
+        <li><b>Panel Parts tanpa kartu bersarang:</b> satu daftar datar per part, karena yang dibaca modeler adalah angka per part, bukan dekorasi.</li>
+        <li><b>Grid latar dihilangkan:</b> latar viewport polos. Garis bantu hanya muncul saat tombol Panduan ditekan.</li>
+      </ul>
+      <h2>Cara mencoba</h2>
+      <ul>
+        <li>Buka tab <b>Bentuk</b> lalu ketuk Box, Silinder, Kerucut, Bola, Torus, Pipa, Gear, atau Teks 3D: bentuk masuk scene dan terpilih otomatis, tanpa menulis kode.</li>
+        <li>Atur bentuk terpilih di tab yang sama: slider ukuran per primitif, posisi XYZ, rotasi, skala, bevel, shell, subsurf, mirror, dan lubang tembus. Kode di tab Kode digenerate ulang dari pengaturan itu dan langsung dieval.</li>
+        <li>Pilih material dari preset atau atur manual: warna, metallic, roughness, alpha, transmisi, ior, emisi dan kekuatannya, plus dua sisi.</li>
+        <li>Di landscape panel mulai tertutup agar viewport penuh. Ketuk tombol Panel di viewport untuk membuka drawer kanan, tombol silang di panel untuk menutupnya lagi.</li>
+        <li>Ketuk tool Box, Silinder, atau Gear di shelf kiri sebagai jalan pintas tambah bentuk yang sama.</li>
+        <li>Pilih mode <b>Pindah</b>, <b>Putar</b>, atau <b>Skala</b> di viewport (panah sumbu, cincin sumbu, kubus ujung sumbu plus kubus kuning untuk skala semua sumbu), lalu seret pegangannya. Pegangan juga bisa difokuskan lalu dipakai tombol panah keyboard.</li>
+        <li>Impor model .glb, .obj, atau .stl dari tab Bentuk, impor tekstur gambar atau material JSON dari bagian Material PBR, lalu atur posisinya seperti bentuk lain.</li>
+        <li>Ketuk Bevel atau Potong di shelf: operator diterapkan ke bentuk terpilih (mode panel) atau part terakhir (mode kode).</li>
+        <li>Ketuk gizmo X/Y/Z atau chip Quad sampai Back: viewport me-render ulang dari engine.</li>
+        <li>Ubah kode lalu perhatikan badge render basi, lalu tekan Eval.</li>
+        <li>Di tab Export, unduh .glb dan buka: itu berkas asli hasil engine.</li>
+      </ul>
+      <p>Dial desain: ENERGY 2, RHYTHM 2, MOTION 1. Motion hanya transisi rotasi bingkai dan keadaan tekan, tanpa animasi berulang.</p>
+    </aside>
+  </main>
+</div>
+<script type="module" src="./app.js"></script>
+</body>
+</html>

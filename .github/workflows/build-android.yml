@@ -1,0 +1,138 @@
+name: Build Android APK (Sculta Studio)
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - "sculta-studio-android/**"
+      - ".github/workflows/build-android.yml"
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: sculta-studio-android
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Smoke test engine WASM
+        run: |
+          node --check ui/app.js
+          node tests/smoke.mjs
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Setup Android SDK and NDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android NDK 26
+        run: sdkmanager "ndk;26.3.11579264"
+
+      - name: Setup Rust with Android targets
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi,i686-linux-android,x86_64-linux-android
+
+      - name: Cache Rust build
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            sculta-studio-android/target
+            sculta-studio-android/src-tauri/target
+          key: ${{ runner.os }}-cargo-${{ hashFiles('sculta-studio-android/src-tauri/Cargo.lock', 'sculta-studio-android/src-tauri/Cargo.toml') }}
+          restore-keys: |
+            ${{ runner.os }}-cargo-
+
+      - name: Install Tauri CLI v2
+        run: cargo install tauri-cli --version "^2" --locked
+
+      - name: Init Android project (generated, tidak dikomit)
+        run: cargo tauri android init --ci
+
+      - name: Siapkan keystore signing dari cache CI
+        id: keystore-cache
+        uses: actions/cache@v4
+        with:
+          path: sculta-studio-android/signing-keystore/sculta-release.keystore
+          key: sculta-signing-key-v1
+
+      - name: Buat keystore signing pertama (alias sculta, password 161105)
+        if: steps.keystore-cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p signing-keystore
+          keytool -genkeypair -v -keystore signing-keystore/sculta-release.keystore -storetype PKCS12 -keyalg RSA -keysize 2048 -validity 10000 -alias sculta -storepass 161105 -keypass 161105 -dname "CN=Sculta Studio,O=Sculta,C=ID"
+
+      - name: Konfigurasi signing Gradle dan environment
+        run: |
+          cat > src-tauri/gen/android/keystore.properties <<EOF
+          password=161105
+          keyAlias=sculta
+          storeFile=$GITHUB_WORKSPACE/sculta-studio-android/signing-keystore/sculta-release.keystore
+          EOF
+          {
+            echo "ANDROID_KEYSTORE_PATH=$GITHUB_WORKSPACE/sculta-studio-android/signing-keystore/sculta-release.keystore"
+            echo "ANDROID_KEYSTORE_PASSWORD=161105"
+            echo "ANDROID_KEY_ALIAS=sculta"
+            echo "ANDROID_KEY_PASSWORD=161105"
+          } >> "$GITHUB_ENV"
+
+      - name: Build APK (arm64)
+        env:
+          ANDROID_KEYSTORE_PATH: ${{ github.workspace }}/sculta-studio-android/signing-keystore/sculta-release.keystore
+          ANDROID_KEYSTORE_PASSWORD: "161105"
+          ANDROID_KEY_ALIAS: sculta
+          ANDROID_KEY_PASSWORD: "161105"
+        run: cargo tauri android build --apk --target aarch64
+
+      - name: Pastikan APK tertanda tangan dan verifikasi
+        env:
+          ANDROID_KEYSTORE_PATH: ${{ github.workspace }}/sculta-studio-android/signing-keystore/sculta-release.keystore
+        run: |
+          set -e
+          APK=$(find src-tauri/gen/android/app/build/outputs/apk -name "*.apk" -type f | sort | head -n 1)
+          if [ -z "$APK" ]; then
+            echo "APK tidak ditemukan. Isi outputs:"
+            find src-tauri/gen/android/app/build/outputs -type f | head -n 50
+            exit 1
+          fi
+          echo "APK ditemukan: $APK"
+          BUILD_TOOLS=$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n 1)
+          ZIPALIGN="$ANDROID_HOME/build-tools/$BUILD_TOOLS/zipalign"
+          APKSIGNER="$ANDROID_HOME/build-tools/$BUILD_TOOLS/apksigner"
+          case "$APK" in
+            *-unsigned.apk)
+              ALIGNED="${APK%-unsigned.apk}-aligned.apk"
+              SIGNED="${APK%-unsigned.apk}.apk"
+              "$ZIPALIGN" -f 4 "$APK" "$ALIGNED"
+              "$APKSIGNER" sign --ks "$ANDROID_KEYSTORE_PATH" --ks-pass pass:161105 --key-pass pass:161105 --ks-key-alias sculta --out "$SIGNED" "$ALIGNED"
+              rm -f "$APK" "$ALIGNED"
+              ;;
+          esac
+          FINAL_APK=$(find src-tauri/gen/android/app/build/outputs/apk -name "*-release.apk" -type f | sort | head -n 1)
+          if [ -z "$FINAL_APK" ]; then
+            FINAL_APK=$(find src-tauri/gen/android/app/build/outputs/apk -name "*.apk" -type f | grep -v aligned | grep -v unsigned | sort | head -n 1)
+          fi
+          if [ -z "$FINAL_APK" ]; then
+            echo "APK signed final tidak ditemukan."
+            exit 1
+          fi
+          "$APKSIGNER" verify --verbose "$FINAL_APK"
+          "$APKSIGNER" verify --print-certs "$FINAL_APK" | head -n 5
+          echo "APK_FINAL=$FINAL_APK"
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: sculta-studio-apk
+          path: "**/*.apk"
+          if-no-files-found: error

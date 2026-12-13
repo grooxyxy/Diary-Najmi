@@ -1,0 +1,8 @@
+target/
+src-tauri/target/
+src-tauri/gen/android/
+signing-keystore/
+**/keystore.properties
+node_modules/
+.DS_Store
+*.log

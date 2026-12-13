@@ -1,0 +1,6 @@
+{
+  "name": "sculta-studio",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Sculta Studio Android (Tauri v2, frontend statis di folder ui)"
+}

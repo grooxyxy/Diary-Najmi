@@ -1,0 +1,416 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sculta Studio — Mockup UI Android (prototipe desain)</title>
+<style>
+  :root{
+    --bg:#0e1116; --panel:#171c24; --panel2:#1e2531; --line:#2b3444;
+    --text:#e8edf4; --muted:#93a1b5; --accent:#f28c38; --accent2:#4cc2ff;
+    --ok:#3ecf8e; --warn:#ffb84d; --bad:#ff6b6b; --radius:14px;
+    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    --sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:#070a0e;color:var(--text);font-family:var(--sans)}
+  .wrap{max-width:1100px;margin:0 auto;padding:20px 16px 48px}
+  h1{font-size:20px;margin:0 0 4px}
+  .sub{color:var(--muted);font-size:13px;margin:0 0 18px}
+  .layout{display:flex;gap:28px;flex-wrap:wrap;align-items:flex-start}
+  /* ---- phone frame ---- */
+  .phone{width:375px;max-width:100%;margin:0 auto;background:#000;border-radius:44px;padding:10px;
+    border:1px solid #333;box-shadow:0 24px 60px rgba(0,0,0,.6)}
+  .screen{background:var(--bg);border-radius:36px;overflow:hidden;height:760px;display:flex;flex-direction:column;position:relative}
+  .notch{width:110px;height:24px;background:#000;border-radius:0 0 14px 14px;margin:0 auto;position:relative;z-index:5}
+  .statusbar{display:flex;justify-content:space-between;padding:2px 18px 0;font-size:11px;color:var(--muted)}
+  header.top{padding:8px 16px 10px;border-bottom:1px solid var(--line)}
+  .title-row{display:flex;align-items:center;gap:10px}
+  .logo{width:32px;height:32px;border-radius:9px;background:linear-gradient(135deg,var(--accent),#c75b12);
+    display:grid;place-items:center;font-weight:800;color:#14100b;font-size:15px}
+  .appname{font-weight:700;font-size:16px;line-height:1.1}
+  .proj{font-size:11px;color:var(--muted);font-family:var(--mono)}
+  .rev{margin-left:auto;font-size:10px;font-family:var(--mono);background:var(--panel2);
+    border:1px solid var(--line);padding:4px 8px;border-radius:20px;color:var(--accent2)}
+  .view{flex:1;overflow-y:auto;padding:12px 14px 16px}
+  .pane{display:none}
+  .pane.active{display:block}
+  /* ---- editor ---- */
+  .toolbar{display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap}
+  .btn{border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:10px;
+    padding:8px 12px;font-size:12.5px;font-weight:600;cursor:pointer;font-family:var(--sans)}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#1a1208}
+  .btn.blue{background:#12374d;border-color:#1d5a7d;color:#bfe6ff}
+  .btn:active{transform:scale(.97)}
+  .chiprow{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+  .chip{font-family:var(--mono);font-size:11px;background:#10161f;border:1px solid var(--line);
+    color:var(--accent2);border-radius:16px;padding:5px 10px;cursor:pointer}
+  .codebox{background:#0b0f14;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+  .codehead{display:flex;gap:6px;align-items:center;padding:7px 10px;background:var(--panel);
+    border-bottom:1px solid var(--line);font-size:11px;color:var(--muted);font-family:var(--mono)}
+  .dot{width:9px;height:9px;border-radius:50%}
+  pre{margin:0;padding:10px 12px;font-family:var(--mono);font-size:12px;line-height:1.65;overflow-x:auto}
+  .ln{color:#4c5a6e;user-select:none;margin-right:10px}
+  .tok-p{color:var(--accent);font-weight:700}      /* primitive */
+  .tok-o{color:var(--accent2)}                      /* op */
+  .tok-s{color:#9ece6a}                             /* string */
+  .tok-n{color:#ffd479}                             /* number */
+  .tok-k{color:#bb9af7}                             /* keyword */
+  .tok-c{color:#5d6b80;font-style:italic}
+  .obs{margin-top:10px;background:#0b1410;border:1px solid #1e3a2c;border-radius:var(--radius);padding:10px 12px;
+    font-family:var(--mono);font-size:11px;line-height:1.7;color:#b9e8cf}
+  .obs.bad{border-color:#4a2b2b;background:#170f0f;color:#f3b8b8}
+  .obs .ok{color:var(--ok);font-weight:700}
+  .kv{display:flex;justify-content:space-between;font-size:11.5px;padding:5px 0;border-bottom:1px dashed #222b3a}
+  .kv b{font-family:var(--mono);font-weight:600}
+  select.unit{background:var(--panel2);color:var(--text);border:1px solid var(--line);
+    border-radius:9px;padding:7px 8px;font-size:12px}
+  .toggle{display:inline-flex;align-items:center;gap:7px;font-size:12px;color:var(--muted)}
+  .switch{width:38px;height:22px;border-radius:12px;background:#2b3444;position:relative;cursor:pointer;flex:none}
+  .switch::after{content:"";position:absolute;width:16px;height:16px;border-radius:50%;background:#8494ab;top:3px;left:3px;transition:.15s}
+  .switch.on{background:#5a3410}
+  .switch.on::after{left:19px;background:var(--accent)}
+  /* ---- preview ---- */
+  .canvas{background:radial-gradient(120% 90% at 50% 0%,#232c3b 0%,#131922 70%);border:1px solid var(--line);
+    border-radius:var(--radius);padding:10px}
+  .viewchips{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+  .vchip{border:1px solid var(--line);background:var(--panel);color:var(--muted);border-radius:16px;
+    padding:6px 12px;font-size:12px;font-weight:600;cursor:pointer}
+  .vchip.active{background:var(--accent);color:#1a1208;border-color:var(--accent)}
+  .hint{font-size:11.5px;color:var(--muted);line-height:1.55}
+  /* ---- parts ---- */
+  .partcard{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:12px;margin-bottom:10px}
+  .partcard .nm{font-family:var(--mono);font-weight:700;font-size:13px}
+  .tag{font-size:10px;border-radius:10px;padding:2px 8px;margin-left:6px;font-family:var(--mono)}
+  .tag.ok{background:#122b1e;color:var(--ok);border:1px solid #1e4a33}
+  .tag.helper{background:#2a2113;color:var(--warn);border:1px solid #4a3a1a}
+  .metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px;text-align:center}
+  .metric{background:#0e1319;border:1px solid var(--line);border-radius:9px;padding:7px 2px}
+  .metric .v{font-family:var(--mono);font-size:12.5px;font-weight:700}
+  .metric .k{font-size:9.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+  /* ---- export ---- */
+  .fmtgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+  .fmt{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 6px;text-align:center;cursor:pointer}
+  .fmt .ext{font-family:var(--mono);font-weight:800;font-size:14px}
+  .fmt .ds{font-size:10px;color:var(--muted)}
+  .fmt.sel{border-color:var(--accent);background:#241809}
+  .fmt.disabled{opacity:.42}
+  .row{display:flex;gap:8px;margin-top:10px}
+  .row .btn{flex:1;text-align:center}
+  /* ---- mcp ---- */
+  .warnbox{background:#1c1608;border:1px solid #4a3a14;border-radius:var(--radius);padding:10px 12px;
+    font-size:11.5px;color:#f0d9a0;line-height:1.55;margin-bottom:12px}
+  .field{background:#0b0f14;border:1px solid var(--line);border-radius:10px;padding:9px 11px;
+    font-family:var(--mono);font-size:12px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .toolrow{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px dashed #222b3a;font-size:12px}
+  .toolrow code{font-family:var(--mono);color:var(--accent2);background:#10161f;border:1px solid var(--line);
+    border-radius:7px;padding:2px 7px;flex:none}
+  .toolrow span{color:var(--muted);line-height:1.45}
+  /* ---- bottom nav ---- */
+  nav.bottom{display:flex;border-top:1px solid var(--line);background:#11161f;padding:6px 4px calc(8px + env(safe-area-inset-bottom))}
+  nav.bottom button{flex:1;background:none;border:0;color:var(--muted);font-size:10px;font-family:var(--sans);
+    display:flex;flex-direction:column;align-items:center;gap:2px;padding:5px 0;cursor:pointer;border-radius:10px}
+  nav.bottom button .ic{font-size:17px;line-height:1}
+  nav.bottom button.active{color:var(--accent)}
+  /* ---- side notes ---- */
+  .notes{flex:1;min-width:290px;max-width:560px}
+  .notes h2{font-size:15px;margin:4px 0 8px}
+  .notes p,.notes li{font-size:13px;color:#c3ccd9;line-height:1.65}
+  .notes ul{padding-left:18px;margin:6px 0 14px}
+  .notes code{font-family:var(--mono);font-size:11.5px;background:#161c26;border:1px solid var(--line);
+    border-radius:6px;padding:1px 6px;color:var(--accent2)}
+  .phase{display:inline-block;font-size:10px;font-weight:700;border-radius:9px;padding:2px 8px;vertical-align:middle}
+  .p1{background:#122b1e;color:var(--ok)} .p2{background:#2a2113;color:var(--warn)} .p3{background:#1b2f45;color:var(--accent2)}
+  @media (max-width:480px){ .screen{height:720px} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Sculta Studio — mockup UI Android</h1>
+  <p class="sub">Prototipe desain (data contoh, belum terhubung ke engine). Klik tab di bawah / tombol nav untuk pindah layar. Layarnya dipetakan 1:1 dari fitur Sculta: <b>Editor → Preview → Parts → Export → MCP Lokal</b>.</p>
+
+  <div class="layout">
+    <!-- ================= PHONE ================= -->
+    <div class="phone">
+      <div class="screen">
+        <div class="notch"></div>
+        <div class="statusbar"><span>09:41</span><span>5G ▰▰▰▱ 82%</span></div>
+        <header class="top">
+          <div class="title-row">
+            <div class="logo">S</div>
+            <div>
+              <div class="appname">Sculta Studio</div>
+              <div class="proj">flange.sculta · units("mm")</div>
+            </div>
+            <div class="rev" id="revBadge">rev r3 · sync ✓</div>
+          </div>
+        </header>
+
+        <div class="view">
+          <!-- ===== EDITOR ===== -->
+          <section class="pane active" id="pane-editor">
+            <div class="toolbar">
+              <button class="btn primary" id="btnEval">▶ Eval</button>
+              <label class="toggle">strict <span class="switch on" id="swStrict"></span></label>
+              <select class="unit" id="selUnit" aria-label="Satuan">
+                <option value="mm" selected>mm</option><option value="m">m</option>
+                <option value="cm">cm</option><option value="in">in</option><option value="ft">ft</option>
+              </select>
+              <button class="btn" id="btnCheckpoint" title="tx checkpoint">⛉ Checkpoint</button>
+              <button class="btn" id="btnUndo" title="tx undo">↩ Undo</button>
+            </div>
+            <div class="chiprow" id="chipRow">
+              <button class="chip">box(...)</button><button class="chip">cyl(...)</button>
+              <button class="chip">| cut(...)</button><button class="chip">| bevel(vertical,…)</button>
+              <button class="chip">| mat("…")</button><button class="chip">| add(…)</button>
+              <button class="chip">gear(...)</button><button class="chip">pipe(...)</button>
+            </div>
+            <div class="codebox">
+              <div class="codehead">
+                <span class="dot" style="background:#ff5f57"></span><span class="dot" style="background:#febc2e"></span><span class="dot" style="background:#28c840"></span>
+                <span style="margin-left:6px">flange.sculta — Sculta-Pipe</span>
+              </div>
+              <pre id="sampleCode"><span class="ln">1</span><span class="tok-k">units</span>(<span class="tok-s">"mm"</span>)
+<span class="ln">2</span>flange = <span class="tok-p">box</span>(<span class="tok-n">40</span>, <span class="tok-n">20</span>, <span class="tok-n">4</span>)
+<span class="ln">3</span>  <span class="tok-o">| mat</span>(<span class="tok-s">"steel"</span>, color=(<span class="tok-n">0.55</span>,<span class="tok-n">0.68</span>,<span class="tok-n">0.85</span>), metallic=<span class="tok-n">0.9</span>, roughness=<span class="tok-n">0.25</span>)
+<span class="ln">4</span>  <span class="tok-o">| cut</span>(<span class="tok-p">cyl</span>(<span class="tok-n">5</span>, <span class="tok-n">10</span>))
+<span class="ln">5</span>  <span class="tok-o">| cut</span>(<span class="tok-p">cyl</span>(<span class="tok-n">2.5</span>, <span class="tok-n">10</span>), at=[(<span class="tok-n">-14</span>,-<span class="tok-n">5</span>,<span class="tok-n">0</span>), (<span class="tok-n">14</span>,<span class="tok-n">5</span>,<span class="tok-n">0</span>)])
+<span class="ln">6</span>section(flange, <span class="tok-n">0.0</span>)</pre>
+            </div>
+            <div class="obs" id="obsBox"><span class="ok">OK</span> [6.92 ms] parts=1<br>
+              flange: V=265 F=546 <b>WT=ok NM=0</b> g=0 vol=2576.0<br>
+              bbox=[-20,-10,-2]..[20,10,2] size=[40,20,4]</div>
+            <p class="hint">Eval bersifat transaksional: <code>strict=true</code> otomatis rollback kalau hasil non-manifold. observation di atas adalah <i>spatial diff</i> ringkas dari engine, bukan log mentah.</p>
+          </section>
+
+          <!-- ===== PREVIEW ===== -->
+          <section class="pane" id="pane-preview">
+            <div class="canvas">
+              <svg viewBox="0 0 320 190" width="100%" role="img" aria-label="Pratinjau studio flange, empat sudut pandang">
+                <g font-family="monospace" font-size="10" fill="#93a1b5">
+                  <rect x="6" y="6" width="150" height="84" rx="8" fill="#0e141d" stroke="#2b3444"/>
+                  <rect x="36" y="30" width="90" height="38" rx="4" fill="#7d8aa0" stroke="#4cc2ff"/>
+                  <circle cx="81" cy="49" r="9" fill="#0e141d" stroke="#4cc2ff"/><circle cx="52" cy="38" r="4" fill="#0e141d"/><circle cx="110" cy="60" r="4" fill="#0e141d"/>
+                  <text x="14" y="22">FRONT</text>
+                  <rect x="164" y="6" width="150" height="84" rx="8" fill="#0e141d" stroke="#2b3444"/>
+                  <path d="M186 74 L226 26 L284 26 L244 74 Z" fill="#8a97ad" stroke="#4cc2ff"/>
+                  <path d="M226 26 L244 74 L258 60 L240 14 Z" fill="#67738a"/>
+                  <text x="172" y="22">ISO</text>
+                  <rect x="6" y="98" width="150" height="84" rx="8" fill="#0e141d" stroke="#2b3444"/>
+                  <rect x="66" y="112" width="30" height="56" fill="#7d8aa0" stroke="#4cc2ff"/>
+                  <text x="14" y="114">RIGHT</text>
+                  <rect x="164" y="98" width="150" height="84" rx="8" fill="#0e141d" stroke="#2b3444"/>
+                  <rect x="190" y="118" width="98" height="42" rx="4" fill="#7d8aa0" stroke="#4cc2ff"/>
+                  <circle cx="250" cy="139" r="13" fill="none" stroke="#4cc2ff"/>
+                  <text x="172" y="114">TOP</text>
+                </g>
+              </svg>
+            </div>
+            <div class="viewchips" id="viewChips">
+              <button class="vchip active" data-v="quad">Quad</button><button class="vchip" data-v="iso">Iso</button>
+              <button class="vchip" data-v="front">Front</button><button class="vchip" data-v="top">Top</button>
+              <button class="vchip" data-v="right">Right</button><button class="vchip" data-v="left">Left</button>
+              <button class="vchip" data-v="back">Back</button>
+            </div>
+            <div class="kv"><span>Mode</span><b id="pvMode">scene — semua part</b></div>
+            <div class="kv"><span>Ukuran render</span><b>512 px (1024 di Fase 2)</b></div>
+            <div class="kv"><span>Renderer</span><b>zero-GPU studio (~2,8 ms)</b></div>
+            <div class="row">
+              <button class="btn blue" id="btnRender">⟳ Render ulang</button>
+              <button class="btn" id="btnMode">scene ⇄ part terakhir</button>
+            </div>
+            <p class="hint">PNG pratinjau digambar engine Sculta sendiri (bukan screenshot viewport), jadi tampilan di HP = hasil yang sama dengan CLI/MCP di desktop.</p>
+          </section>
+
+          <!-- ===== PARTS ===== -->
+          <section class="pane" id="pane-parts">
+            <div class="partcard">
+              <span class="nm">flange</span><span class="tag ok">WT=ok</span>
+              <div class="kv" style="margin-top:6px"><span>Volume / luas permukaan</span><b>2576 / 1841 mm²</b></div>
+              <div class="kv"><span>Bbox</span><b>[-20,-10,-2]..[20,10,2]</b></div>
+              <div class="kv"><span>Ukuran</span><b>[40, 20, 4]</b></div>
+              <div class="metrics">
+                <div class="metric"><div class="v">265</div><div class="k">verts</div></div>
+                <div class="metric"><div class="v">546</div><div class="k">faces</div></div>
+                <div class="metric"><div class="v">0</div><div class="k">genus</div></div>
+                <div class="metric"><div class="v">0.42</div><div class="k">p01 wall</div></div>
+              </div>
+            </div>
+            <div class="partcard">
+              <span class="nm">_hole</span><span class="tag helper">helper · lokal</span>
+              <p class="hint" style="margin:8px 0 0">Diawali <code>_</code> → tidak ikut <code>scene=true</code> export/render. Tap part untuk detail <code>inspect(part)</code>: bidang datar, bore/boss silinder, simetri, ketebalan dinding.</p>
+            </div>
+            <div class="partcard">
+              <span class="nm" style="font-family:var(--sans)">Lint &amp; kontak assembly</span>
+              <div class="kv" style="margin-top:6px"><span>Hasil lint</span><b style="color:var(--ok)">clean · 0 finding</b></div>
+              <div class="kv"><span>Graf kontak</span><b>tidak ada intersect/gap</b></div>
+            </div>
+            <p class="hint">Ini layar <code>inspect</code> + <code>lint</code> dari MCP, dibuat terbaca di HP: bukan angka mentah, tapi kartu per part.</p>
+          </section>
+
+          <!-- ===== EXPORT ===== -->
+          <section class="pane" id="pane-export">
+            <div class="fmtgrid" id="fmtGrid">
+              <div class="fmt sel" data-f="glb"><div class="ext">.glb</div><div class="ds">glTF · RuStudio/Blender/Three.js</div></div>
+              <div class="fmt" data-f="step"><div class="ext">.step</div><div class="ds">CAD B-Rep AP214</div></div>
+              <div class="fmt" data-f="3mf"><div class="ext">.3mf</div><div class="ds">3D print</div></div>
+              <div class="fmt" data-f="stl"><div class="ext">.stl</div><div class="ds">3D print</div></div>
+              <div class="fmt" data-f="obj"><div class="ext">.obj</div><div class="ds">mesh umum</div></div>
+              <div class="fmt" data-f="svg"><div class="ext">.svg</div><div class="ds">blueprint 1200×900</div></div>
+              <div class="fmt" data-f="png"><div class="ext">.png</div><div class="ds">studio preview</div></div>
+              <div class="fmt disabled" title="Butuh bridge Blender di desktop"><div class="ext">.blend</div><div class="ds">desktop saja</div></div>
+              <div class="fmt" data-f="sculta"><div class="ext">.sculta</div><div class="ds">simpan skrip</div></div>
+            </div>
+            <div class="kv"><span>Scope</span><b id="expScope">scene (semua part)</b></div>
+            <div class="kv"><span>Satuan file</span><b>mm dinyatakan di .step/.3mf · .glb selalu meter</b></div>
+            <div class="row">
+              <button class="btn primary" id="btnSave">Simpan ke file</button>
+              <button class="btn blue" id="btnShare">Bagikan…</button>
+            </div>
+            <p class="hint" id="expNote">Tanpa <code>scene=true</code>, yang diekspor hanya part terakhir yang diubah — makanya scope ditampilkan eksplisit di sini.</p>
+          </section>
+
+          <!-- ===== MCP ===== -->
+          <section class="pane" id="pane-mcp">
+            <div class="partcard" style="display:flex;align-items:center;gap:10px">
+              <div style="flex:1">
+                <div style="font-weight:700;font-size:13.5px">Server MCP lokal</div>
+                <div class="hint" id="mcpState">mati — agent eksternal tidak bisa terhubung</div>
+              </div>
+              <span class="switch" id="swMcp"></span>
+            </div>
+            <div class="warnbox">⚠ Tool <code>eval</code> pada MCP setara eksekusi kode. Server hanya bind <b>127.0.0.1</b>, default mati, dan wajib token.</div>
+            <div class="field"><span id="mcpAddr">127.0.0.1:38471</span><button class="btn" id="btnCopyTok" style="padding:5px 10px">Salin token</button></div>
+            <div style="height:12px"></div>
+            <div class="toolrow"><code>eval</code><span>jalankan Sculta-Pipe (strict, auto-rollback), hasilkan PNG/GLB dalam 1 panggilan</span></div>
+            <div class="toolrow"><code>inspect</code><span>invariants, detail satu part, lint + graf kontak, atau spec per topik</span></div>
+            <div class="toolrow"><code>tx</code><span>checkpoint · rollback · undo · reset (copy-on-write)</span></div>
+            <div class="toolrow"><code>export</code><span>.glb/.step/.3mf/.stl/.obj/.svg/.png, mode scene atau satu part</span></div>
+            <p class="hint">Agent di laptop/Termux terhubung lewat HTTP ke alamat ini (stdio MCP bawaan Sculta tidak bisa jalan di dalam sandbox APK). Config JSON klien MCP ditampilkan di sini untuk disalin.</p>
+          </section>
+        </div>
+
+        <nav class="bottom" id="bottomNav">
+          <button data-pane="editor" class="active"><span class="ic">✎</span>Editor</button>
+          <button data-pane="preview"><span class="ic">⬔</span>Preview</button>
+          <button data-pane="parts"><span class="ic">▦</span>Parts</button>
+          <button data-pane="export"><span class="ic">⇪</span>Export</button>
+          <button data-pane="mcp"><span class="ic">⌗</span>MCP</button>
+        </nav>
+      </div>
+    </div>
+
+    <!-- ================= NOTES ================= -->
+    <aside class="notes">
+      <h2>Cara membaca desain ini</h2>
+      <p>Lima tab bawah = lima permukaan yang sama dengan Sculta di desktop (CLI/MCP), diterjemahkan ke jempol &amp; layar HP:</p>
+      <ul>
+        <li><b>Editor</b> <span class="phase p1">MVP</span> — tulis/edit <code>.sculta</code>, <b>▶ Eval</b> dengan toggle <code>strict</code>, pilihan satuan, checkpoint/undo (<code>tx</code>), dan <i>spatial diff</i> hasil eval. Chip pintasan untuk operator yang paling sering dipakai.</li>
+        <li><b>Preview</b> <span class="phase p1">MVP</span> — render studio bawaan engine (Quad/Iso/Front/Top/…), mode <code>scene</code> vs part terakhir. Bukan viewport GPU: PNG digambar kernel Rust ~2,8 ms.</li>
+        <li><b>Parts</b> <span class="phase p1">MVP</span> — hasil <code>inspect</code>/<code>lint</code> per part: volume, bbox, genus, ketebalan dinding, graf kontak assembly.</li>
+        <li><b>Export</b> <span class="phase p1">MVP</span> — semua format upstream (<code>.glb .step .3mf .stl .obj .svg .png</code>), scope <code>scene</code> ditampilkan eksplisit, simpan via file picker Android / share sheet. <code>.blend</code> sengaja ditandai desktop-only.</li>
+        <li><b>MCP Lokal</b> <span class="phase p2">Fase 2</span> — server MCP HTTP di localhost (pengganti stdio yang tak bisa jalan di APK), 4 tool yang sama, token + default mati.</li>
+      </ul>
+
+      <h2>Stack yang diusulkan</h2>
+      <ul>
+        <li><b>Shell:</b> Tauri v2 Mobile — backend <b>Rust</b>, frontend WebView. Nol file Kotlin yang ditulis tangan (proyek Android hasil generate Tauri CLI).</li>
+        <li><b>Engine:</b> Fase 1 reuse <code>sculta.wasm</code> (±1,3 MB) lewat <code>lib/edge.mjs</code> yang sudah ada — persis jalur yang dipakai <code>sculta.sh</code>-mu sekarang. <span class="phase p2">Fase 2</span> opsional ganti ke crate native <code>sculta-core</code> dari repo upstream (perlu izin clone).</li>
+        <li><b>Build:</b> coding + proyek di sini, kompilasi APK di <b>GitHub Actions</b> (<code>cargo tauri android build</code> → artifact APK, plus smoke-test strict-eval &amp; render headless).</li>
+        <li><b>Editor kode:</b> MVP cukup textarea monospace + highlight ringan; <span class="phase p3">Fase 3</span> baru naik ke CodeMirror/language-server GBNF bila perlu.</li>
+      </ul>
+
+      <h2>Yang sengaja tidak di HP</h2>
+      <ul>
+        <li>Export <code>.blend</code> (butuh bridge Blender desktop).</li>
+        <li>Bangun sesuatu yang berat secara interaktif — HP ini editor <i>evaluasi cepat</i>: tulis → eval → lihat → export. Pemodelan spline/berat tetap lebih enak lewat agent/MCP di desktop.</li>
+        <li>Contoh proyekmu (kos, warung, kampung) tetap dibuka sebagai file <code>.sculta</code> biasa — tidak ada format baru.</li>
+      </ul>
+      <p style="color:var(--muted);font-size:12px">Lisensi: paket Sculta GPL-3.0-or-later — APK untuk sideload pribadi aman; distribusi publik wajib menyertakan source sesuai GPL.</p>
+    </aside>
+  </div>
+</div>
+
+<script>
+  const $ = (s, r=document) => r.querySelector(s);
+  const $$ = (s, r=document) => [...r.querySelectorAll(s)];
+
+  // bottom nav <-> panes
+  const navBtns = $$('#bottomNav button');
+  function showPane(name){
+    $$('.pane').forEach(p => p.classList.toggle('active', p.id === 'pane-' + name));
+    navBtns.forEach(b => b.classList.toggle('active', b.dataset.pane === name));
+  }
+  navBtns.forEach(b => b.addEventListener('click', () => showPane(b.dataset.pane)));
+  $$('.notes .phase').forEach(()=>{});
+
+  // generic switches
+  function bindSwitch(el, initial, onChange){
+    let on = initial;
+    el.addEventListener('click', () => { on = !on; el.classList.toggle('on', on); onChange && onChange(on); });
+  }
+  let strict = true;
+  bindSwitch($('#swStrict'), true, on => { strict = on; flashObs(); });
+  bindSwitch($('#swMcp'), false, on => {
+    $('#mcpState').textContent = on ? 'hidup — agent lokal bisa terhubung (token wajib)' : 'mati — agent eksternal tidak bisa terhubung';
+  });
+
+  // fake eval: walks through observation states (strict on/off)
+  const obsBox = $('#obsBox'), revBadge = $('#revBadge');
+  let rev = 3;
+  function flashObs(){
+    if (strict){
+      obsBox.classList.remove('bad');
+      obsBox.innerHTML = '<span class="ok">OK</span> [6.92 ms] parts=1<br>flange: V=265 F=546 <b>WT=ok NM=0</b> g=0 vol=2576.0<br>bbox=[-20,-10,-2]..[20,10,2] size=[40,20,4]';
+      revBadge.textContent = 'rev r' + rev + ' · sync ✓';
+    } else {
+      obsBox.classList.add('bad');
+      obsBox.innerHTML = 'strict OFF — hasil non-manifold akan <b>tidak</b> di-rollback (mode eksperimen)';
+      revBadge.textContent = 'rev r' + rev + ' · strict off';
+    }
+  }
+  $('#btnEval').addEventListener('click', () => { rev++; flashObs(); });
+  $('#btnUndo').addEventListener('click', () => { if (rev > 0) rev--; flashObs(); });
+  $('#btnCheckpoint').addEventListener('click', () => { revBadge.textContent = 'rev r' + rev + ' · checkpoint ✓'; });
+
+  // snippet chips append a line to the sample code (visual feedback only)
+  $('#chipRow').addEventListener('click', e => {
+    const chip = e.target.closest('.chip'); if (!chip) return;
+    const pre = $('#sampleCode'); const lines = pre.innerHTML.split('\n').length;
+    pre.innerHTML += '\n<span class="ln">' + (lines + 1) + '</span><span class="tok-c">| ' + chip.textContent + '</span>';
+    pre.scrollTop = pre.scrollHeight;
+  });
+
+  // preview view chips + scene/part toggle
+  $('#viewChips').addEventListener('click', e => {
+    const c = e.target.closest('.vchip'); if (!c) return;
+    $$('#viewChips .vchip').forEach(x => x.classList.toggle('active', x === c));
+  });
+  let sceneMode = true;
+  $('#btnMode').addEventListener('click', () => {
+    sceneMode = !sceneMode;
+    const label = sceneMode ? 'scene — semua part' : 'part terakhir saja';
+    $('#pvMode').textContent = label;
+    $('#expScope').textContent = sceneMode ? 'scene (semua part)' : 'part terakhir saja';
+  });
+  $('#btnRender').addEventListener('click', flashObs);
+
+  // export format selection
+  let fmt = 'glb';
+  $('#fmtGrid').addEventListener('click', e => {
+    const f = e.target.closest('.fmt'); if (!f || f.classList.contains('disabled')) return;
+    fmt = f.dataset.f;
+    $$('#fmtGrid .fmt').forEach(x => x.classList.toggle('sel', x === f));
+    $('#expNote').innerHTML = 'Format terpilih: <code>.' + fmt + '</code> — tekan Simpan/Bagikan untuk menulis file.';
+  });
+  $('#btnSave').addEventListener('click', () => { $('#expNote').innerHTML = 'Simulasi: <code>flange.' + fmt + '</code> ditulis lewat file picker Android (SAF).'; });
+  $('#btnShare').addEventListener('click', () => { $('#expNote').innerHTML = 'Simulasi: share sheet Android membuka <code>flange.' + fmt + '</code>.'; });
+
+  // token copy (visual only)
+  $('#btnCopyTok').addEventListener('click', e => {
+    e.target.textContent = '✓ tersalin';
+    setTimeout(() => e.target.textContent = 'Salin token', 1400);
+  });
+</script>
+</body>
+</html>
