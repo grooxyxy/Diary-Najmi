@@ -30,11 +30,18 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Setup Android SDK and NDK
-        uses: android-actions/setup-android@v3
+      - name: Verifikasi Android SDK bawaan runner
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          ls "$ANDROID_HOME"
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          sdkmanager --version
+          yes | sdkmanager --licenses || true
 
       - name: Install Android NDK 26
-        run: sdkmanager "ndk;26.3.11579264"
+        run: |
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          sdkmanager "ndk;26.3.11579264"
 
       - name: Setup Rust with Android targets
         uses: dtolnay/rust-toolchain@stable
