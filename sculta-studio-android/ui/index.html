@@ -8,23 +8,7 @@
 <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
-<div class="page">
-  <header class="pagehead">
-    <div>
-      <h1>Sculta Studio: workspace modeling ala Blender</h1>
-      <p>Tata letak desktop Blender penuh yang diadaptasi ke sentuh: menu Berkas, header viewport, tool shelf, outliner, properties dengan rel tab vertikal, timeline sesi, dan status bar. Render di viewport adalah PNG asli dari engine Sculta WASM. Tab Skill berisi skill Sculta Indonesia yang dibundel di dalam aplikasi.</p>
-    </div>
-    <div class="orient" role="group" aria-label="Orientasi perangkat pratinjau">
-      <button type="button" id="btnPortrait" aria-pressed="true">Portrait</button>
-      <button type="button" id="btnLandscape" aria-pressed="false">Landscape</button>
-    </div>
-  </header>
-
-  <main class="layout">
-    <div class="stage">
-      <div class="phone portrait" id="phone">
-        <div class="device" id="device">
-          <div class="app">
+<div class="app">
             <header class="apphead">
               <div class="brand"><span class="sel" aria-hidden="true"></span>Sculta<span class="mode">Model</span></div>
               <div class="filemenu-wrap">
@@ -53,7 +37,7 @@
               <button type="button" class="evalbtn" id="btnEval">Eval</button>
             </header>
 
-            <div class="workarea">
+            <main class="workarea">
               <nav class="shelf" aria-label="Tool primitif dan operator">
                 <button type="button" class="active" data-tool="focus" aria-label="Fokus ke editor kode">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 3l13 9-7 1.5L9 20z" stroke-linejoin="round"/></svg>Kode
@@ -405,8 +389,8 @@ claude mcp list</pre>
                   </div>
                 </div>
               </aside>
-            </div>
-          <div class="timeline" aria-label="Timeline sesi">
+            </main>
+            <div class="timeline" aria-label="Timeline sesi">
               <span class="tl-label">Timeline sesi</span>
               <div class="tl-track" id="timelineTrack"><span class="tl-empty">Belum ada checkpoint</span></div>
               <button type="button" class="mini" id="btnTimelineCheckpoint">Checkpoint</button>
@@ -418,34 +402,7 @@ claude mcp list</pre>
               <span id="stRev">rev r0</span>
               <span id="stMs">0 ms</span>
             </div>
-          </div>
-        </div>
-      </div>
-      <p class="caption" id="caption">Portrait: viewport atas, panel kode sebagai lembar bawah, tool shelf tetap di kiri. Ukuran nominal 390 x 780.</p>
-    </div>
-
-    <aside class="notes">
-      <h2>Alasan keputusan utama</h2>
-      <ul>
-        <li><b>Viewport besar di tengah:</b> chrome UI minggir ke tepi seperti Blender, model adalah fokusnya.</li>
-        <li><b>Satu tangga permukaan abu:</b> header, panel, dan status bar berbagi dua warna permukaan yang sama dengan pemisah halus, bukan banyak batas hitam.</li>
-        <li><b>Satu aksen oranye:</b> hanya untuk keadaan aktif dan tombol Eval. Warna lain hanya konvensi sumbu X merah, Y hijau, Z biru.</li>
-        <li><b>Portrait vs landscape:</b> portrait menumpuk panel di bawah viewport, landscape memberi viewport penuh dengan panel sebagai drawer yang bisa ditutup.</li>
-        <li><b>Semua tab bisa ditutup:</b> ketuk lagi tab atau workspace yang sedang aktif, atau tombol Panel di header viewport.</li>
-      </ul>
-      <h2>Cara mencoba</h2>
-      <ul>
-        <li>Di tab <b>Bentuk</b>, ketuk bentuk untuk menambahkannya, lalu atur ukuran, posisi, rotasi, skala, dan operatornya dengan slider. Kode digenerate otomatis dan langsung dieval.</li>
-        <li>Seret gizmo <b>Pindah</b>, <b>Putar</b>, atau <b>Skala</b> di viewport, atau fokuskan pegangannya lalu pakai tombol panah keyboard.</li>
-        <li>Material diatur dari tab <b>Material</b>: preset sekali ketuk atau slider PBR penuh. Model, tekstur gambar, dan material JSON bisa diimpor dari tab Bentuk dan Material.</li>
-        <li>Buka panel lewat workspace atau tombol Panel, tutup lagi dengan cara yang sama, tombol silang, atau Escape.</li>
-        <li>Checkpoint dibuat dari timeline sesi, tab Skill membaca skill yang dibundel, dan tab Export mengunduh berkas asli dari engine.</li>
-        <li>Atur layer di outliner: tambah layer, sembunyikan atau kunci layer, sembunyikan part, dan pindahkan part antar layer dari editor bentuk. Di tab MCP, tombol simulasi agent menjalankan tool yang sama dengan server MCP APK nanti, dan hasilnya langsung terlihat di viewport.</li>
-      </ul>
-      <p>Dial desain: ENERGY 2, RHYTHM 2, MOTION 1. Motion hanya transisi rotasi bingkai dan keadaan tekan, tanpa animasi berulang.</p>
-    </aside>
-  </main>
-</div>
+  </div>
 <script type="module" src="./app.js"></script>
 </body>
 </html>

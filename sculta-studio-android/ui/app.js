@@ -1778,7 +1778,7 @@ function renderTimeline() {
   if (!checkpoints.length) {
     const s = document.createElement("span");
     s.className = "tl-empty";
-    s.textContent = "Belum ada checkpoint. Tombol Checkpoint menandai revisi sesi ini.";
+    s.textContent = "Belum ada checkpoint";
     track.append(s);
   }
   for (const cp of checkpoints) {
@@ -2066,25 +2066,16 @@ $("btnCopyCfg").addEventListener("click", async () => {
   }
 });
 
-function setOrientation(landscape) {
-  const phone = $("phone");
-  phone.classList.toggle("landscape", landscape);
-  phone.classList.toggle("portrait", !landscape);
-  $("btnPortrait").setAttribute("aria-pressed", String(!landscape));
-  $("btnLandscape").setAttribute("aria-pressed", String(landscape));
-  setPanelOpen(!landscape);
-  $("caption").textContent = landscape
-    ? "Landscape: viewport penuh selebar perangkat. Panel tertutup secara default, buka dengan tombol Panel di viewport (drawer kanan) bila perlu. Ukuran nominal 844 x 390."
-    : "Portrait: viewport atas, panel sebagai lembar bawah, tool shelf tetap di kiri. Ukuran nominal 390 x 780.";
+function applyInitialPanelState() {
+  if (window.matchMedia("(min-width: 700px)").matches) setPanelOpen(false);
 }
-$("btnPortrait").addEventListener("click", () => setOrientation(false));
-$("btnLandscape").addEventListener("click", () => setOrientation(true));
 
 async function init() {
   bindStaticControls();
   bindImportControls();
   bindLiveControls();
   registerTauriBridge();
+  applyInitialPanelState();
   renderTimeline();
   renderShapeEditor();
   updateModeInfo();
