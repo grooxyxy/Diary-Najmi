@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Sculta Studio: workspace modeling ala Blender untuk Android</title>
 <meta name="description" content="Sculta Studio untuk Android: viewport nyata dari engine Rust Sculta dengan gizmo pindah putar skala, bentuk manual, material PBR, impor model, dan skill Sculta Indonesia yang dibundel offline.">
 <link rel="stylesheet" href="./styles.css">
@@ -141,6 +141,11 @@
 
                 <section class="tabpane" id="pane-bentuk" role="tabpanel" aria-labelledby="tab-bentuk">
                   <p class="micro" id="modeInfo" style="margin-top:0">Mode kode: scene berasal dari contoh di header. Ketuk bentuk di bawah untuk memulai scene manual baru, kode akan digenerate otomatis.</p>
+                  <div class="undobar" id="undoBar" hidden>
+                    <span id="undoBarText">Bentuk ditambahkan.</span>
+                    <button type="button" class="mini" id="btnUndoAdd">Urungkan</button>
+                    <button type="button" class="ltoggle" id="btnDismissUndo" aria-label="Tutup pesan urungkan">&times;</button>
+                  </div>
                   <h3 class="phead">Tambah bentuk</h3>
                   <div class="palette" id="paletteGrid">
                     <button type="button" data-shape="box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12L4 7.5M12 12v9"/></svg>Box</button>

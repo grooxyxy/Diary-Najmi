@@ -455,3 +455,18 @@ body{background:#17181c}
   .brand .mode{display:none}
   #fileName{width:64px}
 }
+
+/* v3.3: safe area Android, header sempit, undo tambah bentuk */
+.app{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+.layersave[hidden],.selrow[hidden],.chkrow[hidden],#shapeControls[hidden],.layeractions[hidden],.undobar[hidden]{display:none}
+.outl-list{min-height:0}
+.outliner{min-height:0}
+.undobar{display:flex;align-items:center;gap:8px;background:#2e3239;border:1px solid #3a3f47;border-radius:6px;padding:5px 6px 5px 12px;margin-bottom:10px;font-size:12.5px;color:var(--text)}
+.undobar span{flex:1;min-width:0}
+.undobar .mini{flex:none}
+.undobar .ltoggle{font-size:17px;flex:none}
+.partrow .delbtn{color:#ffb3ab}
+.partbtn.compact{padding:8px 10px}
+@media (max-width:640px){
+  .workspaces{display:none}
+}

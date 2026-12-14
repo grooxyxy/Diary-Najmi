@@ -299,6 +299,30 @@ function addPart(type) {
   switchPanel("bentuk");
   renderShapeEditor();
   scheduleManualApply();
+  showUndoBar(part);
+}
+let lastAddedId = null;
+let undoBarTimer = null;
+function showUndoBar(part) {
+  const bar = $("undoBar");
+  if (!bar) return;
+  lastAddedId = part.id;
+  $("undoBarText").textContent = `${part.name} ditambahkan ke layer ${layerOf(part)?.name ?? "-"}.`;
+  bar.hidden = false;
+  clearTimeout(undoBarTimer);
+  undoBarTimer = setTimeout(hideUndoBar, 9000);
+}
+function hideUndoBar() {
+  const bar = $("undoBar");
+  if (bar) bar.hidden = true;
+  lastAddedId = null;
+}
+function removePartById(id) {
+  manualParts = manualParts.filter((x) => x.id !== id);
+  if (selectedId === id) selectedId = manualParts.length ? manualParts[manualParts.length - 1].id : null;
+  renderShapeEditor();
+  renderParts(lastObsParts);
+  scheduleManualApply();
 }
 function approxMax(p) {
   const q = p.params;
@@ -591,6 +615,12 @@ function bindStaticControls() {
     renderParts(lastObsParts);
     scheduleManualApply();
   });
+  $("btnUndoAdd").addEventListener("click", () => {
+    const id = lastAddedId;
+    hideUndoBar();
+    if (id !== null) removePartById(id);
+  });
+  $("btnDismissUndo").addEventListener("click", hideUndoBar);
   $("btnAddLayer").addEventListener("click", () => {
     const n = nextLayerId++;
     const layer = { id: n, name: "Layer " + (layers.length + 1), visible: true, locked: false, color: LAYER_COLORS[(n - 1) % LAYER_COLORS.length] };
@@ -802,6 +832,12 @@ function renderParts(parts) {
   wrap.textContent = "";
   const oc = $("outlCount");
   if (oc) oc.textContent = "Scene Collection · " + partNames.length + (partNames.length === 1 ? " part" : " parts");
+  const layerActionsEl = $("layerActions");
+  if (layerActionsEl) layerActionsEl.hidden = mode !== "manual";
+  const addLayerBtn = $("btnAddLayer");
+  if (addLayerBtn) addLayerBtn.hidden = mode !== "manual";
+  const renameRow = $("layerRenameRow");
+  if (renameRow && mode !== "manual") renameRow.hidden = true;
   if (mode === "manual") {
     const activeLayer = layers.find((l) => l.id === activeLayerId);
     const lab = $("activeLayerLabel");
@@ -852,7 +888,14 @@ function renderParts(parts) {
         eye.setAttribute("aria-pressed", String(!p.hidden));
         eye.setAttribute("aria-label", (p.hidden ? "Tampilkan " : "Sembunyikan ") + p.name);
         eye.addEventListener("click", () => { p.hidden = !p.hidden; renderParts(lastObsParts); scheduleManualApply(); });
-        row.append(b, eye);
+        const del = document.createElement("button");
+        del.type = "button";
+        del.className = "ltoggle delbtn";
+        del.textContent = "Hapus";
+        del.setAttribute("aria-pressed", "false");
+        del.setAttribute("aria-label", "Hapus " + p.name + " dari scene");
+        del.addEventListener("click", () => { hideUndoBar(); removePartById(p.id); });
+        row.append(b, eye, del);
         wrap.append(row);
       }
     }
@@ -865,44 +908,18 @@ function renderParts(parts) {
   for (const name of partNames) {
     const inv = parts[name];
     const block = document.createElement("div");
-    block.className = "partblock";
+    block.className = "partblock compact";
     const nm = document.createElement("span");
     nm.className = "pname";
     nm.textContent = name;
     const st = document.createElement("span");
     st.className = "pstat" + (inv.watertight && inv.non_manifold_edges === 0 ? "" : " bad");
     st.textContent = inv.watertight ? `WT ok NM ${inv.non_manifold_edges}` : `WT gagal NM ${inv.non_manifold_edges}`;
-    block.append(nm, st);
-    const metrics = document.createElement("div");
-    metrics.className = "partmetrics";
-    for (const [v, k] of metricCells(inv)) {
-      const c = document.createElement("div");
-      c.className = "pm";
-      const vv = document.createElement("div");
-      vv.className = "v";
-      vv.textContent = String(v);
-      const kk = document.createElement("div");
-      kk.className = "k";
-      kk.textContent = k;
-      c.append(vv, kk);
-      metrics.append(c);
-    }
-    block.append(metrics);
-    const rows = document.createElement("div");
-    const bb = Array.isArray(inv.bbox_min) ? inv.bbox_min.map((x) => fmt(x, 2)).join(", ") : "-";
-    const ba = Array.isArray(inv.bbox_max) ? inv.bbox_max.map((x) => fmt(x, 2)).join(", ") : "-";
-    const sz = Array.isArray(inv.size) ? inv.size.map((x) => fmt(x, 2)).join(", ") : "-";
-    for (const [label, val] of [["bbox min", bb], ["bbox max", ba], ["ukuran", sz]]) {
-      const r = document.createElement("div");
-      r.className = "kvrow";
-      const l = document.createElement("span");
-      l.textContent = label;
-      const b = document.createElement("b");
-      b.textContent = val;
-      r.append(l, b);
-      rows.append(r);
-    }
-    block.append(rows);
+    const sub = document.createElement("span");
+    sub.className = "psub";
+    const sz = Array.isArray(inv.size) ? inv.size.map((x) => fmt(x, 2)).join(" x ") : "-";
+    sub.textContent = `${inv.verts} verts · ${inv.faces} faces · volume ${fmt(inv.volume)} · ukuran ${sz}`;
+    block.append(nm, st, sub);
     wrap.append(block);
   }
 }
